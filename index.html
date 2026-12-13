@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鉤織樂園 CrochetBlocks — 初學者遊戲化鉤針打版模擬器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部標籤列（完全對應手繪草圖藍/粉/綠分頁 + 輕量關卡選單） -->
+    <header class="top-bar">
+      <div class="tabs-group" role="tablist" aria-label="編輯模式切換">
+        <button class="mode-tab tab-blue active" data-tab="blocks" role="tab" aria-selected="true">
+          積木打版
+        </button>
+        <button class="mode-tab tab-pink" data-tab="text" role="tab" aria-selected="false">
+          可以直接打符號
+        </button>
+        <button class="mode-tab tab-green" data-tab="convert" role="tab" aria-selected="false">
+          轉換
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <div class="quest-picker">
+          <label for="questSelect">範本/關卡：</label>
+          <select id="questSelect" title="切換新手教學關卡或範本">
+            <option value="sketch_demo">草圖範例（10鎖針＋9短針）</option>
+            <option value="dc_chart_demo">示範：長針來回練習（2D 織圖範例）</option>
+            <option value="coaster_square">關卡 1：方形小杯墊</option>
+            <option value="magic_circle">關卡 2：魔術環小圓墊</option>
+            <option value="amigurumi_bowl">關卡 3：立體小碗（物理縮口）</option>
+          </select>
+        </div>
+
+        <button id="btnNewBlank" class="mini-btn" title="清空目前作品，從零開始">＋ 空白新織片</button>
+        <button id="btnSoundToggle" class="mini-btn" title="開關音效">🔊 音效開</button>
+      </div>
+    </header>
+
+    <!-- 主工作區：左編右模（支援拖曳中間分隔線調整模擬視窗大小） -->
+    <main class="workspace" id="workspace">
+      <!-- 左側區域 -->
+      <section class="left-pane" id="leftPane">
+        <!-- 分頁 1：積木打版模式 -->
+        <div id="tabBlocks" class="tab-panel active">
+          <!-- 左上：行數與積木指令區 -->
+          <div class="editor-area">
+            <div class="editor-toolbar">
+              <div id="loopBudgetBadge" class="budget-badge">準備起針</div>
+              <div class="editor-toolbar-right">
+                <label class="auto-ch-toggle" title="點擊換行時自動幫你加上起立空針">
+                  <input type="checkbox" id="chkAutoTurnCh" checked />
+                  <span>換行自動補空針</span>
+                </label>
+              </div>
+            </div>
+            <div id="patternRows" class="pattern-rows" aria-label="織圖行數編輯區"></div>
+          </div>
+
+          <!-- 左下：針法按鈕面板（4欄藍色按鈕 + 右側棕色功能鍵） -->
+          <div class="palette-area">
+            <div class="palette-grid-wrap">
+              <div id="stitchGrid" class="stitch-grid" aria-label="針法按鈕區"></div>
+            </div>
+
+            <div class="action-sidebar">
+              <button id="btnMagicRing" class="action-btn" title="從魔術環起針（適合圓墊與玩偶）">環起</button>
+              <button id="btnNewRow" class="action-btn" title="結束本行／本圈並換到下一行">換行</button>
+              <button id="btnJoinSeam" class="action-btn" title="首尾引拔縫合或斷線收尾">縫合</button>
+
+              <!-- 目前毛線選色快捷 -->
+              <div class="yarn-color-box">
+                <span class="yarn-label">換線色</span>
+                <div id="yarnSwatches" class="yarn-swatches"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分頁 2：符號文字模式（可以直接打符號） -->
+        <div id="tabText" class="tab-panel">
+          <div class="text-mode-wrap">
+            <div class="text-mode-header">
+              <div>
+                <strong>直接輸入織圖符號或簡寫</strong>
+                <p class="hint-sub">支援中文（<code>10鎖, turn</code> / <code>1空 9短</code>）、符號（<code>10○</code> / <code>9×</code>）、重複（<code>(1短, 1加)*6</code>）、美式（<code>10ch, 9sc</code>）</p>
+              </div>
+              <button id="btnApplyText" class="primary-pill-btn">套用並同步模擬</button>
+            </div>
+            <div class="quick-symbol-bar" id="quickSymbolBar">
+              <span>快速插入：</span>
+              <button type="button" data-insert="鎖針">鎖針</button>
+              <button type="button" data-insert="空針">空針</button>
+              <button type="button" data-insert="短針">短針</button>
+              <button type="button" data-insert="中長針">中長針</button>
+              <button type="button" data-insert="長針">長針</button>
+              <button type="button" data-insert="加針">加針</button>
+              <button type="button" data-insert="減針">減針</button>
+              <button type="button" data-insert=", turn">, turn</button>
+              <button type="button" data-insert="環起: 6短針, join">環起6短</button>
+            </div>
+            <textarea id="notationTextarea" class="notation-textarea" spellcheck="false" placeholder="例如：&#10;0: 10 鎖針, turn&#10;1: 1 空針, 9 短針, turn"></textarea>
+            <div id="textParseStatus" class="parse-status">✓ 語法正確，已即時同步至右側模擬</div>
+          </div>
+        </div>
+
+        <!-- 分頁 3：轉換與匯出中心 -->
+        <div id="tabConvert" class="tab-panel">
+          <div class="convert-wrap">
+            <div class="convert-header">
+              <strong>一鍵轉換織圖格式與匯出</strong>
+              <div class="convert-actions">
+                <button id="btnCopyConverted" class="primary-pill-btn">📋 複製目前格式</button>
+                <button id="btnDownloadSvg" class="mini-btn">⬇ 下載 2D 符號圖 (SVG)</button>
+                <button id="btnDownloadJson" class="mini-btn">⬇ 下載專案 (JSON)</button>
+              </div>
+            </div>
+            <div class="convert-format-tabs" id="convertFormatTabs">
+              <button class="fmt-btn active" data-fmt="zh_prose">中文白話教學</button>
+              <button class="fmt-btn" data-fmt="symbol">日系符號 (○×TF)</button>
+              <button class="fmt-btn" data-fmt="us">美式英文 (US)</button>
+              <button class="fmt-btn" data-fmt="uk">英式英文 (UK)</button>
+              <button class="fmt-btn" data-fmt="parade">CrochetPARADE 語法</button>
+            </div>
+            <pre id="convertedOutput" class="converted-output"></pre>
+            <div class="convert-note">
+              💡 <strong>小知識：</strong>美式（US）的 <code>sc</code> 短針在英式（UK）中叫做 <code>dc</code>，本系統已自動為您對照換算！
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 可拖曳調整模擬視窗大小的分隔線 -->
+      <div id="paneResizer" class="pane-resizer" role="separator" aria-orientation="vertical" title="左右拖曳調整「模擬」視窗大小（雙擊可重設比例）">
+        <span class="resizer-grip">⋮</span>
+      </div>
+
+      <!-- 右側區域：即時「模擬」視窗 -->
+      <section class="right-pane" id="rightPane">
+        <div class="sim-header">
+          <div class="sim-title-row">
+            <h1 class="sim-title">模擬</h1>
+            <div id="questBanner" class="quest-banner"></div>
+          </div>
+
+          <div class="sim-hud">
+            <div class="seg-control">
+              <button id="btnView3D" class="seg-btn active">3D 立體毛線</button>
+              <button id="btnView2D" class="seg-btn">2D 符號圖</button>
+            </div>
+            <button id="btnTension" class="hud-btn" title="以顏色顯示每針拉扯張力">張力熱圖</button>
+            <button id="btnLabels" class="hud-btn" title="在針目上方顯示簡稱">針目名稱</button>
+            <button id="btnReplay" class="hud-btn" title="從第 1 針開始逐針動畫重播">▶ 重播</button>
+            <button id="btnResetCam" class="hud-btn" title="將視角重設回正面置中">⟲ 重置視角</button>
+            <button id="btnToggleMaxSim" class="hud-btn" title="放大模擬視窗或還原雙欄">⛶ 放大</button>
+          </div>
+        </div>
+
+        <div class="sim-canvas-wrap">
+          <canvas id="simCanvas"></canvas>
+
+          <!-- 張力圖例（僅在張力模式開啟時顯示） -->
+          <div id="tensionLegend" class="tension-legend hidden">
+            <span class="leg-dot leg-ok">平衡</span>
+            <span class="leg-dot leg-tight">偏緊</span>
+            <span class="leg-dot leg-over">拉扯過大</span>
+            <span class="leg-dot leg-loose">過鬆擠壓</span>
+          </div>
+
+          <!-- 遊戲化新手防呆提示 -->
+          <div id="warningToast" class="warning-toast hidden"></div>
+        </div>
+
+        <!-- 統計與操作提示列（不重疊畫布） -->
+        <div class="sim-meta-strip">
+          <div id="simStats" class="sim-stats">
+            <span>總針數：<strong id="statTotal">0</strong></span>
+            <span>行/圈數：<strong id="statRows">0</strong></span>
+            <span>預估尺寸：<strong id="statSize">0 × 0 cm</strong></span>
+            <span>用線：<strong id="statYarn">0 m</strong></span>
+          </div>
+          <div class="canvas-hint">拖曳旋轉 3D・滾輪縮放・點擊針目定位</div>
+        </div>
+
+        <!-- 底部草圖對應的雙向彎曲箭頭：復原 / 重做 -->
+        <div class="sim-bottom-bar">
+          <button id="btnUndo" class="arrow-btn" title="復原上一步 (Ctrl+Z)" aria-label="復原上一步">
+            <svg viewBox="0 0 36 24" width="34" height="22">
+              <path d="M13 6 L5 12 L13 18 M6 12 H22 C27 12 30 15 30 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="btnRedo" class="arrow-btn" title="重做下一步 (Ctrl+Y)" aria-label="重做下一步">
+            <svg viewBox="0 0 36 24" width="34" height="22">
+              <path d="M23 6 L31 12 L23 18 M30 12 H14 C9 12 6 15 6 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 針法按鈕懸停介紹卡片 -->
+  <div id="stitchTooltip" class="stitch-tooltip hidden"></div>
+
+  <!-- 點擊積木膠囊時的快速編輯彈窗（改數量 / 換針法 / 挑半針 / 換色 / 刪除） -->
+  <div id="tokenPopover" class="popover hidden"></div>
+
+  <!-- 環起／縫合彈窗 -->
+  <div id="actionModal" class="popover hidden"></div>
+
+  <script defer src="src/stitches.js"></script>
+  <script defer src="src/engine.js"></script>
+  <script defer src="src/parser.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/app.js"></script>
+</body>
+</html>

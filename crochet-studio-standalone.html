@@ -1,0 +1,4997 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鉤織樂園 CrochetBlocks — 初學者遊戲化鉤針打版模擬器</title>
+  <style>
+:root {
+  --paper: #fffdf9;
+  --paper-soft: #faf5ec;
+  --ink: #5b4028;
+  --ink-muted: #8c7056;
+  --border-brown: #8c6239;
+  --btn-blue-border: #9db8f5;
+  --btn-blue-bg: #f6f9ff;
+  --btn-blue-hover: #e5eeff;
+  --tab-blue: #aebeff;
+  --tab-pink: #ffb3ba;
+  --tab-green: #a8e6cf;
+  --accent-orange: #e77c4e;
+  --shadow-soft: 0 6px 20px rgba(91, 64, 40, 0.12);
+  --font-main: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Zen Maru Gothic", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-main);
+  overflow: hidden;
+  user-select: none;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* 頂部分頁列 */
+.top-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 10px 16px 0 8px;
+  border-bottom: 2.5px solid var(--border-brown);
+  background: var(--paper);
+  min-height: 48px;
+  gap: 12px;
+}
+
+.tabs-group {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.mode-tab {
+  border: 2px solid var(--border-brown);
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  padding: 7px 18px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #423020;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+  font-family: inherit;
+  position: relative;
+  top: 2px;
+}
+
+.mode-tab:hover {
+  filter: brightness(0.97);
+}
+
+.mode-tab.active {
+  padding-top: 10px;
+  padding-bottom: 8px;
+  box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.5) inset;
+  z-index: 2;
+}
+
+.tab-blue {
+  background: var(--tab-blue);
+}
+
+.tab-pink {
+  background: var(--tab-pink);
+}
+
+.tab-green {
+  background: var(--tab-green);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.quest-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.quest-picker select {
+  border: 1.8px solid var(--border-brown);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.mini-btn {
+  border: 1.8px solid var(--border-brown);
+  border-radius: 10px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.mini-btn:hover {
+  background: #f1e5d2;
+}
+
+.mini-btn:active {
+  transform: scale(0.97);
+}
+
+/* 主工作區 */
+.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+}
+
+.left-pane {
+  width: var(--left-pane-width, 47%);
+  min-width: 300px;
+  max-width: 74%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--paper);
+}
+
+.pane-resizer {
+  width: 9px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: #f5ede0;
+  border-left: 2px solid var(--border-brown);
+  border-right: 2px solid var(--border-brown);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease;
+  touch-action: none;
+}
+
+.pane-resizer:hover,
+.pane-resizer.dragging {
+  background: #e5d2b7;
+}
+
+.resizer-grip {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--border-brown);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.workspace.sim-maximized .left-pane,
+.workspace.sim-maximized .pane-resizer {
+  display: none;
+}
+
+.right-pane {
+  flex: 1;
+  min-width: 280px;
+  min-height: 0;
+}
+
+.tab-panel {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.tab-panel.active {
+  display: flex;
+}
+
+/* 左上：織圖行數編輯區 */
+.editor-area {
+  flex: 1.28;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 2.5px solid var(--border-brown);
+  padding: 8px 12px;
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(140, 98, 57, 0.25);
+  margin-bottom: 6px;
+  gap: 8px;
+}
+
+.budget-badge {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  border: 1.5px solid #9db8f5;
+  color: #365395;
+}
+
+.budget-badge.ok {
+  background: #e8f8ef;
+  border-color: #79c99e;
+  color: #246a45;
+}
+
+.budget-badge.warn {
+  background: #fff3e5;
+  border-color: #f0a45d;
+  color: #9c4a08;
+}
+
+.auto-ch-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.pattern-rows {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pattern-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  min-height: 36px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.pattern-row:hover {
+  background: rgba(244, 236, 222, 0.45);
+}
+
+.pattern-row.active-row {
+  background: #fbf6ec;
+  border-color: rgba(140, 98, 57, 0.45);
+}
+
+.row-num {
+  width: 24px;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--border-brown);
+  flex-shrink: 0;
+}
+
+.row-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 15px;
+}
+
+.row-prefix-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #845225;
+  background: #f5e6d3;
+  border: 1px solid #c99d72;
+  border-radius: 8px;
+  padding: 2px 7px;
+}
+
+.token-chip-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.token-count-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.token-count-btn:hover {
+  background: #ffe8c8;
+}
+
+.token-stitch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1.8px solid var(--btn-blue-border);
+  background: #f9fbff;
+  color: #3f588a;
+  border-radius: 9px;
+  padding: 2px 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.token-stitch-pill:hover {
+  background: #eaf1ff;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(100, 130, 200, 0.2);
+}
+
+.token-stitch-pill.selected {
+  border-color: #f08a4b;
+  background: #fff3e8;
+  color: #a14512;
+}
+
+.token-color-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.token-loop-tag {
+  font-size: 11px;
+  background: #e1ebff;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.comma-sep {
+  color: var(--ink-muted);
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.end-action-tag {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--border-brown);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.end-action-tag:hover {
+  background: #f0e3cf;
+}
+
+.row-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.row-count-pill {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  background: #f3ece0;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.row-del-btn {
+  opacity: 0;
+  border: none;
+  background: transparent;
+  color: #b46d58;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.pattern-row:hover .row-del-btn {
+  opacity: 1;
+}
+
+.row-del-btn:hover {
+  background: #fde8e2;
+  color: #c23b22;
+}
+
+/* 左下：按鈕面板 */
+.palette-area {
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  padding: 12px 10px 12px 14px;
+  gap: 10px;
+  background: var(--paper);
+}
+
+.palette-grid-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* 復刻草圖的暖色系捲軸 */
+.palette-grid-wrap::-webkit-scrollbar,
+.pattern-rows::-webkit-scrollbar {
+  width: 10px;
+}
+
+.palette-grid-wrap::-webkit-scrollbar-track,
+.pattern-rows::-webkit-scrollbar-track {
+  background: #f5ede0;
+  border-radius: 999px;
+  border: 1px solid #d7c3ab;
+}
+
+.palette-grid-wrap::-webkit-scrollbar-thumb,
+.pattern-rows::-webkit-scrollbar-thumb {
+  background: #b89167;
+  border-radius: 999px;
+  border: 2px solid #f5ede0;
+}
+
+.stitch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 9px;
+}
+
+.stitch-btn {
+  border: 2px solid var(--btn-blue-border);
+  border-radius: 13px;
+  background: var(--btn-blue-bg);
+  color: #41557f;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 10px 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.08s ease, background 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 2px 0 rgba(157, 184, 245, 0.35);
+}
+
+.stitch-btn:hover {
+  background: var(--btn-blue-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(130, 165, 235, 0.25);
+}
+
+.stitch-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.stitch-btn-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #7c93c4;
+}
+
+.action-sidebar {
+  width: 96px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 6px;
+  border-left: 1.5px dashed rgba(140, 98, 57, 0.28);
+}
+
+.action-btn {
+  border: 2px solid var(--border-brown);
+  border-radius: 6px;
+  background: #fdf9f2;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 7px 6px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(140, 98, 57, 0.25);
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.action-btn:hover {
+  background: #f5ead9;
+}
+
+.action-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.yarn-color-box {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(140, 98, 57, 0.25);
+}
+
+.yarn-label {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 5px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.yarn-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.swatch-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(91, 64, 40, 0.35);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.swatch-dot.active {
+  transform: scale(1.18);
+  border: 2.5px solid var(--border-brown);
+}
+
+/* 粉色分頁：直接打符號模式 */
+.text-mode-wrap,
+.convert-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 10px;
+  min-height: 0;
+}
+
+.text-mode-header,
+.convert-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hint-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.hint-sub code,
+.convert-note code {
+  background: #f3ece0;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.primary-pill-btn {
+  border: 2px solid var(--border-brown);
+  border-radius: 999px;
+  background: #ffe8c8;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.primary-pill-btn:hover {
+  background: #ffd9a3;
+}
+
+.quick-symbol-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.quick-symbol-bar button {
+  border: 1.5px solid var(--btn-blue-border);
+  border-radius: 8px;
+  background: var(--btn-blue-bg);
+  color: #3f588a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.quick-symbol-bar button:hover {
+  background: var(--btn-blue-hover);
+}
+
+.notation-textarea {
+  flex: 1;
+  width: 100%;
+  border: 2px solid var(--border-brown);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-family: ui-monospace, "Noto Sans TC", Consolas, monospace;
+  font-size: 15px;
+  line-height: 1.7;
+  padding: 12px;
+  resize: none;
+  outline: none;
+  user-select: text;
+}
+
+.parse-status {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #e8f8ef;
+  color: #246a45;
+}
+
+.parse-status.error {
+  background: #fdeae6;
+  color: #b4331d;
+}
+
+/* 綠色分頁：轉換與匯出 */
+.convert-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.convert-format-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fmt-btn {
+  border: 1.8px solid var(--border-brown);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.fmt-btn.active {
+  background: var(--tab-green);
+  color: #1f4d3a;
+}
+
+.converted-output {
+  flex: 1;
+  margin: 0;
+  border: 2px solid var(--border-brown);
+  border-radius: 12px;
+  background: #fff;
+  padding: 14px;
+  overflow-y: auto;
+  font-family: ui-monospace, "Noto Sans TC", Consolas, monospace;
+  font-size: 14.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.convert-note {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  background: var(--paper-soft);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+/* 右側：模擬區 */
+.right-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--paper);
+  position: relative;
+}
+
+.sim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 8px;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px dashed rgba(140, 98, 57, 0.22);
+}
+
+.sim-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sim-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--border-brown);
+  letter-spacing: 2px;
+}
+
+.quest-banner {
+  font-size: 12px;
+  background: #fff6e5;
+  border: 1.5px solid #e7b56b;
+  color: #7c4d11;
+  border-radius: 10px;
+  padding: 4px 10px;
+  max-width: 340px;
+  line-height: 1.35;
+}
+
+.quest-banner.completed {
+  background: #e6f8ed;
+  border-color: #6bc48e;
+  color: #1d6439;
+}
+
+.sim-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.seg-control {
+  display: inline-flex;
+  border: 1.8px solid var(--border-brown);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--tab-blue);
+  color: #24365b;
+}
+
+.hud-btn {
+  border: 1.6px solid var(--border-brown);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.hud-btn.active {
+  background: #ffe0c2;
+  border-color: #d06f33;
+  color: #823508;
+}
+
+.sim-canvas-wrap {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#simCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+#simCanvas:active {
+  cursor: grabbing;
+}
+
+.sim-meta-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 14px 2px;
+}
+
+.sim-stats {
+  display: flex;
+  gap: 12px;
+  background: rgba(255, 253, 249, 0.92);
+  border: 1.5px solid rgba(140, 98, 57, 0.4);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.sim-stats strong {
+  color: var(--ink);
+}
+
+.tension-legend {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  display: flex;
+  gap: 10px;
+  background: rgba(255, 253, 249, 0.92);
+  border: 1.5px solid rgba(140, 98, 57, 0.4);
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+.leg-dot::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.leg-ok::before { background: #6fd19e; }
+.leg-tight::before { background: #f6b85e; }
+.leg-over::before { background: #f06a6a; }
+.leg-loose::before { background: #6ba7f2; }
+
+.warning-toast {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  max-width: 340px;
+  background: rgba(255, 244, 229, 0.95);
+  border: 1.8px solid #e69d45;
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  color: #824307;
+  box-shadow: var(--shadow-soft);
+}
+
+.canvas-hint {
+  font-size: 11.5px;
+  color: rgba(140, 112, 86, 0.82);
+  pointer-events: none;
+}
+
+/* 模擬區底部雙箭頭 */
+.sim-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 6px 0 10px;
+}
+
+.arrow-btn {
+  border: none;
+  background: transparent;
+  color: #a65f21;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 10px;
+  transition: transform 0.1s ease, background 0.12s ease, opacity 0.12s ease;
+}
+
+.arrow-btn:hover:not(:disabled) {
+  background: #f5ead9;
+  transform: scale(1.08);
+}
+
+.arrow-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* 浮動提示與彈窗 */
+.stitch-tooltip {
+  position: fixed;
+  z-index: 50;
+  max-width: 240px;
+  background: #4e3824;
+  color: #fffdf9;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  pointer-events: none;
+  box-shadow: var(--shadow-soft);
+}
+
+.popover {
+  position: fixed;
+  z-index: 60;
+  background: #fffdf9;
+  border: 2px solid var(--border-brown);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: var(--shadow-soft);
+  min-width: 220px;
+  max-width: 290px;
+}
+
+.popover-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.stepper-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper-box button {
+  width: 28px;
+  height: 28px;
+  border: 1.8px solid var(--border-brown);
+  border-radius: 8px;
+  background: var(--paper-soft);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.stepper-box input {
+  width: 52px;
+  text-align: center;
+  border: 1.8px solid var(--border-brown);
+  border-radius: 8px;
+  padding: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.popover-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.popover-choices button {
+  border: 1.5px solid var(--btn-blue-border);
+  border-radius: 8px;
+  background: var(--btn-blue-bg);
+  color: #3f588a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.popover-choices button.active {
+  background: #d5e3ff;
+  border-color: #5479cc;
+}
+
+.popover-danger {
+  width: 100%;
+  border: 1.5px solid #d96b52;
+  background: #fdeae6;
+  color: #a9321b;
+  border-radius: 8px;
+  padding: 5px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 響應式：小螢幕改為上下分割（支援上下拖曳調整模擬高度） */
+@media (max-width: 960px) {
+  .workspace {
+    flex-direction: column;
+  }
+  .right-pane {
+    order: 1;
+    flex: none;
+    height: var(--sim-mobile-height, 48%);
+    min-height: 180px;
+    max-height: 80%;
+  }
+  .pane-resizer {
+    order: 2;
+    width: 100%;
+    height: 10px;
+    cursor: row-resize;
+    border-left: none;
+    border-right: none;
+    border-top: 2px solid var(--border-brown);
+    border-bottom: 2px solid var(--border-brown);
+  }
+  .resizer-grip {
+    transform: rotate(90deg);
+  }
+  .left-pane {
+    order: 3;
+    width: 100% !important;
+    min-width: 0;
+    max-width: none;
+    flex: 1;
+    min-height: 160px;
+  }
+  .workspace.sim-maximized .right-pane {
+    height: 100% !important;
+    max-height: none;
+    flex: 1;
+  }
+  .canvas-hint {
+    display: none;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部標籤列（完全對應手繪草圖藍/粉/綠分頁 + 輕量關卡選單） -->
+    <header class="top-bar">
+      <div class="tabs-group" role="tablist" aria-label="編輯模式切換">
+        <button class="mode-tab tab-blue active" data-tab="blocks" role="tab" aria-selected="true">
+          積木打版
+        </button>
+        <button class="mode-tab tab-pink" data-tab="text" role="tab" aria-selected="false">
+          可以直接打符號
+        </button>
+        <button class="mode-tab tab-green" data-tab="convert" role="tab" aria-selected="false">
+          轉換
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <div class="quest-picker">
+          <label for="questSelect">範本/關卡：</label>
+          <select id="questSelect" title="切換新手教學關卡或範本">
+            <option value="sketch_demo">草圖範例（10鎖針＋9短針）</option>
+            <option value="dc_chart_demo">示範：長針來回練習（2D 織圖範例）</option>
+            <option value="coaster_square">關卡 1：方形小杯墊</option>
+            <option value="magic_circle">關卡 2：魔術環小圓墊</option>
+            <option value="amigurumi_bowl">關卡 3：立體小碗（物理縮口）</option>
+          </select>
+        </div>
+
+        <button id="btnNewBlank" class="mini-btn" title="清空目前作品，從零開始">＋ 空白新織片</button>
+        <button id="btnSoundToggle" class="mini-btn" title="開關音效">🔊 音效開</button>
+      </div>
+    </header>
+
+    <!-- 主工作區：左編右模（支援拖曳中間分隔線調整模擬視窗大小） -->
+    <main class="workspace" id="workspace">
+      <!-- 左側區域 -->
+      <section class="left-pane" id="leftPane">
+        <!-- 分頁 1：積木打版模式 -->
+        <div id="tabBlocks" class="tab-panel active">
+          <!-- 左上：行數與積木指令區 -->
+          <div class="editor-area">
+            <div class="editor-toolbar">
+              <div id="loopBudgetBadge" class="budget-badge">準備起針</div>
+              <div class="editor-toolbar-right">
+                <label class="auto-ch-toggle" title="點擊換行時自動幫你加上起立空針">
+                  <input type="checkbox" id="chkAutoTurnCh" checked />
+                  <span>換行自動補空針</span>
+                </label>
+              </div>
+            </div>
+            <div id="patternRows" class="pattern-rows" aria-label="織圖行數編輯區"></div>
+          </div>
+
+          <!-- 左下：針法按鈕面板（4欄藍色按鈕 + 右側棕色功能鍵） -->
+          <div class="palette-area">
+            <div class="palette-grid-wrap">
+              <div id="stitchGrid" class="stitch-grid" aria-label="針法按鈕區"></div>
+            </div>
+
+            <div class="action-sidebar">
+              <button id="btnMagicRing" class="action-btn" title="從魔術環起針（適合圓墊與玩偶）">環起</button>
+              <button id="btnNewRow" class="action-btn" title="結束本行／本圈並換到下一行">換行</button>
+              <button id="btnJoinSeam" class="action-btn" title="首尾引拔縫合或斷線收尾">縫合</button>
+
+              <!-- 目前毛線選色快捷 -->
+              <div class="yarn-color-box">
+                <span class="yarn-label">換線色</span>
+                <div id="yarnSwatches" class="yarn-swatches"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分頁 2：符號文字模式（可以直接打符號） -->
+        <div id="tabText" class="tab-panel">
+          <div class="text-mode-wrap">
+            <div class="text-mode-header">
+              <div>
+                <strong>直接輸入織圖符號或簡寫</strong>
+                <p class="hint-sub">支援中文（<code>10鎖, turn</code> / <code>1空 9短</code>）、符號（<code>10○</code> / <code>9×</code>）、重複（<code>(1短, 1加)*6</code>）、美式（<code>10ch, 9sc</code>）</p>
+              </div>
+              <button id="btnApplyText" class="primary-pill-btn">套用並同步模擬</button>
+            </div>
+            <div class="quick-symbol-bar" id="quickSymbolBar">
+              <span>快速插入：</span>
+              <button type="button" data-insert="鎖針">鎖針</button>
+              <button type="button" data-insert="空針">空針</button>
+              <button type="button" data-insert="短針">短針</button>
+              <button type="button" data-insert="中長針">中長針</button>
+              <button type="button" data-insert="長針">長針</button>
+              <button type="button" data-insert="加針">加針</button>
+              <button type="button" data-insert="減針">減針</button>
+              <button type="button" data-insert=", turn">, turn</button>
+              <button type="button" data-insert="環起: 6短針, join">環起6短</button>
+            </div>
+            <textarea id="notationTextarea" class="notation-textarea" spellcheck="false" placeholder="例如：&#10;0: 10 鎖針, turn&#10;1: 1 空針, 9 短針, turn"></textarea>
+            <div id="textParseStatus" class="parse-status">✓ 語法正確，已即時同步至右側模擬</div>
+          </div>
+        </div>
+
+        <!-- 分頁 3：轉換與匯出中心 -->
+        <div id="tabConvert" class="tab-panel">
+          <div class="convert-wrap">
+            <div class="convert-header">
+              <strong>一鍵轉換織圖格式與匯出</strong>
+              <div class="convert-actions">
+                <button id="btnCopyConverted" class="primary-pill-btn">📋 複製目前格式</button>
+                <button id="btnDownloadSvg" class="mini-btn">⬇ 下載 2D 符號圖 (SVG)</button>
+                <button id="btnDownloadJson" class="mini-btn">⬇ 下載專案 (JSON)</button>
+              </div>
+            </div>
+            <div class="convert-format-tabs" id="convertFormatTabs">
+              <button class="fmt-btn active" data-fmt="zh_prose">中文白話教學</button>
+              <button class="fmt-btn" data-fmt="symbol">日系符號 (○×TF)</button>
+              <button class="fmt-btn" data-fmt="us">美式英文 (US)</button>
+              <button class="fmt-btn" data-fmt="uk">英式英文 (UK)</button>
+              <button class="fmt-btn" data-fmt="parade">CrochetPARADE 語法</button>
+            </div>
+            <pre id="convertedOutput" class="converted-output"></pre>
+            <div class="convert-note">
+              💡 <strong>小知識：</strong>美式（US）的 <code>sc</code> 短針在英式（UK）中叫做 <code>dc</code>，本系統已自動為您對照換算！
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 可拖曳調整模擬視窗大小的分隔線 -->
+      <div id="paneResizer" class="pane-resizer" role="separator" aria-orientation="vertical" title="左右拖曳調整「模擬」視窗大小（雙擊可重設比例）">
+        <span class="resizer-grip">⋮</span>
+      </div>
+
+      <!-- 右側區域：即時「模擬」視窗 -->
+      <section class="right-pane" id="rightPane">
+        <div class="sim-header">
+          <div class="sim-title-row">
+            <h1 class="sim-title">模擬</h1>
+            <div id="questBanner" class="quest-banner"></div>
+          </div>
+
+          <div class="sim-hud">
+            <div class="seg-control">
+              <button id="btnView3D" class="seg-btn active">3D 立體毛線</button>
+              <button id="btnView2D" class="seg-btn">2D 符號圖</button>
+            </div>
+            <button id="btnTension" class="hud-btn" title="以顏色顯示每針拉扯張力">張力熱圖</button>
+            <button id="btnLabels" class="hud-btn" title="在針目上方顯示簡稱">針目名稱</button>
+            <button id="btnReplay" class="hud-btn" title="從第 1 針開始逐針動畫重播">▶ 重播</button>
+            <button id="btnResetCam" class="hud-btn" title="將視角重設回正面置中">⟲ 重置視角</button>
+            <button id="btnToggleMaxSim" class="hud-btn" title="放大模擬視窗或還原雙欄">⛶ 放大</button>
+          </div>
+        </div>
+
+        <div class="sim-canvas-wrap">
+          <canvas id="simCanvas"></canvas>
+
+          <!-- 張力圖例（僅在張力模式開啟時顯示） -->
+          <div id="tensionLegend" class="tension-legend hidden">
+            <span class="leg-dot leg-ok">平衡</span>
+            <span class="leg-dot leg-tight">偏緊</span>
+            <span class="leg-dot leg-over">拉扯過大</span>
+            <span class="leg-dot leg-loose">過鬆擠壓</span>
+          </div>
+
+          <!-- 遊戲化新手防呆提示 -->
+          <div id="warningToast" class="warning-toast hidden"></div>
+        </div>
+
+        <!-- 統計與操作提示列（不重疊畫布） -->
+        <div class="sim-meta-strip">
+          <div id="simStats" class="sim-stats">
+            <span>總針數：<strong id="statTotal">0</strong></span>
+            <span>行/圈數：<strong id="statRows">0</strong></span>
+            <span>預估尺寸：<strong id="statSize">0 × 0 cm</strong></span>
+            <span>用線：<strong id="statYarn">0 m</strong></span>
+          </div>
+          <div class="canvas-hint">拖曳旋轉 3D・滾輪縮放・點擊針目定位</div>
+        </div>
+
+        <!-- 底部草圖對應的雙向彎曲箭頭：復原 / 重做 -->
+        <div class="sim-bottom-bar">
+          <button id="btnUndo" class="arrow-btn" title="復原上一步 (Ctrl+Z)" aria-label="復原上一步">
+            <svg viewBox="0 0 36 24" width="34" height="22">
+              <path d="M13 6 L5 12 L13 18 M6 12 H22 C27 12 30 15 30 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="btnRedo" class="arrow-btn" title="重做下一步 (Ctrl+Y)" aria-label="重做下一步">
+            <svg viewBox="0 0 36 24" width="34" height="22">
+              <path d="M23 6 L31 12 L23 18 M30 12 H14 C9 12 6 15 6 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 針法按鈕懸停介紹卡片 -->
+  <div id="stitchTooltip" class="stitch-tooltip hidden"></div>
+
+  <!-- 點擊積木膠囊時的快速編輯彈窗（改數量 / 換針法 / 挑半針 / 換色 / 刪除） -->
+  <div id="tokenPopover" class="popover hidden"></div>
+
+  <!-- 環起／縫合彈窗 -->
+  <div id="actionModal" class="popover hidden"></div>
+
+  <script>
+// ===== stitches.js =====
+/**
+ * 鉤針針法資料庫 (Stitch Registry)
+ * 定義每種針法的中英文名稱、日系符號、CrochetPARADE 語法、高度、耗用/產出針目數。
+ */
+(function (global) {
+  const STITCHES = {
+    ch: {
+      id: 'ch',
+      name: '鎖針',
+      shortName: '鎖',
+      symbol: '○',
+      us: 'ch',
+      uk: 'ch',
+      parade: 'ch',
+      height: 0.72,
+      width: 1.0,
+      consumesBase: 0,
+      producesTop: 1,
+      category: 'basic',
+      row: 1,
+      desc: '最基礎的起針針法，像一條小辮子，用來打底或延伸長度。',
+    },
+    sc: {
+      id: 'sc',
+      name: '短針',
+      shortName: '短',
+      symbol: '×',
+      us: 'sc',
+      uk: 'dc',
+      parade: 'sc',
+      height: 1.0,
+      width: 1.0,
+      consumesBase: 1,
+      producesTop: 1,
+      category: 'basic',
+      row: 1,
+      desc: '密實、高度最低的基礎針法，常用於杯墊、玩偶與包包。',
+    },
+    hdc: {
+      id: 'hdc',
+      name: '中長針',
+      shortName: '中長',
+      symbol: 'T',
+      us: 'hdc',
+      uk: 'htr',
+      parade: 'hdc',
+      height: 1.45,
+      width: 1.0,
+      consumesBase: 1,
+      producesTop: 1,
+      category: 'basic',
+      row: 1,
+      desc: '高度介於短針與長針之間，織面柔軟有彈性，適合圍巾與毛衣。',
+    },
+    dc: {
+      id: 'dc',
+      name: '長針',
+      shortName: '長',
+      symbol: 'F',
+      us: 'dc',
+      uk: 'tr',
+      parade: 'dc',
+      height: 2.0,
+      width: 1.0,
+      consumesBase: 1,
+      producesTop: 1,
+      category: 'basic',
+      row: 1,
+      desc: '高度約為短針兩倍，編織速度快、透氣性好，花樣變化多。',
+    },
+    turning_ch: {
+      id: 'turning_ch',
+      name: '空針',
+      shortName: '空',
+      symbol: '○',
+      us: 'ch',
+      uk: 'ch',
+      parade: 'ch',
+      height: 0.8,
+      width: 0.65,
+      consumesBase: 0,
+      producesTop: 0, // 立針通常不計入下一行可鉤針目
+      isTurningChain: true,
+      category: 'basic',
+      row: 2,
+      desc: '換行時用來墊高高度的起立鎖針（立針），讓織片邊緣保持筆直。',
+    },
+    slst: {
+      id: 'slst',
+      name: '引拔針',
+      shortName: '引拔',
+      symbol: '●',
+      us: 'sl st',
+      uk: 'ss',
+      parade: 'slst',
+      height: 0.35,
+      width: 0.9,
+      consumesBase: 1,
+      producesTop: 0,
+      category: 'basic',
+      row: 2,
+      desc: '沒有高度的連接針法，用來首尾相接圍成圈或移動線的位置。',
+    },
+    sc_inc: {
+      id: 'sc_inc',
+      name: '短針加針',
+      shortName: '加',
+      symbol: 'V',
+      us: 'inc',
+      uk: 'inc',
+      parade: '2sc',
+      height: 1.0,
+      width: 1.6,
+      consumesBase: 1,
+      producesTop: 2,
+      category: 'shaping',
+      row: 2,
+      desc: '在同一個底針目裡鉤入 2 個短針，讓織片變寬或讓圓形向外擴張。',
+    },
+    sc_dec: {
+      id: 'sc_dec',
+      name: '短針減針',
+      shortName: '減',
+      symbol: 'A',
+      us: 'dec',
+      uk: 'dec',
+      parade: 'sc2tog',
+      height: 1.0,
+      width: 0.9,
+      consumesBase: 2,
+      producesTop: 1,
+      category: 'shaping',
+      row: 2,
+      desc: '把 2 個底針目合併成 1 針，讓織片變窄或收口變成碗狀／球體。',
+    },
+    tr: {
+      id: 'tr',
+      name: '長長針',
+      shortName: '長長',
+      symbol: 'E',
+      us: 'tr',
+      uk: 'dtr',
+      parade: 'tr',
+      height: 2.85,
+      width: 1.0,
+      consumesBase: 1,
+      producesTop: 1,
+      category: 'advanced',
+      row: 3,
+      desc: '繞線兩次的超高針法，適合蕾絲花邊與大網格造型。',
+    },
+    dc_inc: {
+      id: 'dc_inc',
+      name: '長針加針',
+      shortName: '長加',
+      symbol: 'FV',
+      us: 'dc inc',
+      uk: 'tr inc',
+      parade: '2dc',
+      height: 2.0,
+      width: 1.7,
+      consumesBase: 1,
+      producesTop: 2,
+      category: 'advanced',
+      row: 3,
+      desc: '在同一個針目內鉤 2 個長針，常見於圓形長針坐墊與花瓣。',
+    },
+    dc_dec: {
+      id: 'dc_dec',
+      name: '長針減針',
+      shortName: '長減',
+      symbol: 'FA',
+      us: 'dc2tog',
+      uk: 'tr2tog',
+      parade: 'dc2tog',
+      height: 2.0,
+      width: 0.95,
+      consumesBase: 2,
+      producesTop: 1,
+      category: 'advanced',
+      row: 3,
+      desc: '將 2 個長針合併為 1 針，用於立體長針服飾或花片收邊。',
+    },
+    skip: {
+      id: 'skip',
+      name: '空一針',
+      shortName: '跳',
+      symbol: '↷',
+      us: 'sk',
+      uk: 'sk',
+      parade: 'sk',
+      height: 0.4,
+      width: 1.0,
+      consumesBase: 1,
+      producesTop: 0,
+      isSkip: true,
+      category: 'advanced',
+      row: 3,
+      desc: '跳過下方 1 個針目不鉤，常搭配鎖針製作鏤空網洞。',
+    },
+    puff: {
+      id: 'puff',
+      name: '棗形針',
+      shortName: '棗',
+      symbol: '⬯',
+      us: 'puff',
+      uk: 'puff',
+      parade: 'puff',
+      height: 1.7,
+      width: 1.25,
+      consumesBase: 1,
+      producesTop: 1,
+      isPuffy: true,
+      category: 'texture',
+      row: 4,
+      desc: '在同一針目拉出多個未完成針目再一次拉過，形成澎澎的立體小顆粒。',
+    },
+    popcorn: {
+      id: 'popcorn',
+      name: '爆米花針',
+      shortName: '爆米花',
+      symbol: '✿',
+      us: 'popcorn',
+      uk: 'popcorn',
+      parade: 'pop',
+      height: 1.85,
+      width: 1.3,
+      consumesBase: 1,
+      producesTop: 1,
+      isPuffy: true,
+      category: 'texture',
+      row: 4,
+      desc: '鉤出 5 個長針後將頭尾勾連立起，做出比棗形針更凸出的立體豆豆。',
+    },
+    picot: {
+      id: 'picot',
+      name: '狗牙針',
+      shortName: '狗牙',
+      symbol: '▲',
+      us: 'picot',
+      uk: 'picot',
+      parade: 'picot',
+      height: 0.9,
+      width: 0.85,
+      consumesBase: 0,
+      producesTop: 0,
+      category: 'texture',
+      row: 4,
+      desc: '鉤 3 鎖針後引拔回底部形成的小尖角，常用於蕾絲邊緣裝飾。',
+    },
+    hdc_inc: {
+      id: 'hdc_inc',
+      name: '中長加針',
+      shortName: '中加',
+      symbol: 'TV',
+      us: 'hdc inc',
+      uk: 'htr inc',
+      parade: '2hdc',
+      height: 1.45,
+      width: 1.6,
+      consumesBase: 1,
+      producesTop: 2,
+      category: 'texture',
+      row: 4,
+      desc: '在同一針目內鉤 2 個中長針，用於厚實圓墊的擴張。',
+    },
+  };
+
+  const STITCH_ORDER = [
+    'ch', 'sc', 'hdc', 'dc',
+    'turning_ch', 'slst', 'sc_inc', 'sc_dec',
+    'tr', 'dc_inc', 'dc_dec', 'skip',
+    'puff', 'popcorn', 'picot', 'hdc_inc',
+  ];
+
+  const YARN_COLORS = [
+    { id: 'oat', name: '燕麥奶白', hex: '#F3E5AB', shade: '#C9B374' },
+    { id: 'blush', name: '蜜桃粉', hex: '#F7A8B8', shade: '#CC7387' },
+    { id: 'sky', name: '晴空藍', hex: '#94C5FF', shade: '#5A8FD6' },
+    { id: 'mint', name: '薄荷綠', hex: '#9BE0C4', shade: '#5BA98B' },
+    { id: 'lavender', name: '薰衣草紫', hex: '#C7B8FF', shade: '#8A76CC' },
+    { id: 'terracotta', name: '暖磚橘', hex: '#E89070', shade: '#B55B3D' },
+    { id: 'lemon', name: '奶油黃', hex: '#FFE382', shade: '#D1AF45' },
+    { id: 'cocoa', name: '可可棕', hex: '#B98E68', shade: '#825B3A' },
+  ];
+
+  const LOOP_TARGETS = {
+    both: { id: 'both', label: '雙線 (標準)', short: '' },
+    blo: { id: 'blo', label: '內半針 (BLO)', short: '內半' },
+    flo: { id: 'flo', label: '外半針 (FLO)', short: '外半' },
+  };
+
+  const QUESTS = [
+    {
+      id: 'sketch_demo',
+      title: '草圖範例：短針起手片',
+      level: '範例',
+      desc: '重現您手繪草圖上的經典起針：10 鎖針起針，換行立 1 空針接 9 短針。繼續點擊「短針」或「長針」試試看！',
+      goalType: 'free',
+      targetStitches: 19,
+      project: {
+        title: '草圖範例織片',
+        mode: 'flat',
+        yarnColor: 'sky',
+        rows: [
+          {
+            rowType: 'foundation',
+            endAction: 'turn',
+            tokens: [{ stitch: 'ch', count: 10, loopTarget: 'both', colorId: 'sky' }],
+          },
+          {
+            rowType: 'flat',
+            endAction: 'turn',
+            tokens: [
+              { stitch: 'turning_ch', count: 1, loopTarget: 'both', colorId: 'sky' },
+              { stitch: 'sc', count: 9, loopTarget: 'both', colorId: 'sky' },
+            ],
+          },
+          {
+            rowType: 'flat',
+            endAction: 'none',
+            tokens: [],
+          },
+        ],
+      },
+    },
+    {
+      id: 'coaster_square',
+      title: '關卡 1：方形小杯墊',
+      level: 'Lv.1',
+      desc: '目標：完成至少 4 行平織短針（每行 8 針短針＋1 鎖針起立），織出方正的杯墊！',
+      goalType: 'square_coaster',
+      checkGoal: (stats) => stats.rowCount >= 5 && stats.totalStitches >= 40 && stats.warnings.length === 0,
+      project: {
+        title: '關卡 1：方形杯墊',
+        mode: 'flat',
+        yarnColor: 'blush',
+        rows: [
+          {
+            rowType: 'foundation',
+            endAction: 'turn',
+            tokens: [{ stitch: 'ch', count: 9, loopTarget: 'both', colorId: 'blush' }],
+          },
+          {
+            rowType: 'flat',
+            endAction: 'turn',
+            tokens: [
+              { stitch: 'turning_ch', count: 1, loopTarget: 'both', colorId: 'blush' },
+              { stitch: 'sc', count: 8, loopTarget: 'both', colorId: 'blush' },
+            ],
+          },
+          {
+            rowType: 'flat',
+            endAction: 'none',
+            tokens: [],
+          },
+        ],
+      },
+    },
+    {
+      id: 'magic_circle',
+      title: '關卡 2：魔術環小圓墊',
+      level: 'Lv.2',
+      desc: '體驗「環起」與「短針加針」！從 6 短針環起開始，第 2 圈試著全部鉤「短針加針」變成 12 針平整圓盤。',
+      goalType: 'round_coaster',
+      checkGoal: (stats) => stats.rowCount >= 2 && stats.totalStitches >= 18,
+      project: {
+        title: '關卡 2：小圓杯墊',
+        mode: 'round',
+        yarnColor: 'mint',
+        rows: [
+          {
+            rowType: 'magic_ring',
+            endAction: 'join',
+            tokens: [{ stitch: 'sc', count: 6, loopTarget: 'both', colorId: 'mint' }],
+          },
+          {
+            rowType: 'round',
+            endAction: 'join',
+            tokens: [{ stitch: 'sc_inc', count: 6, loopTarget: 'both', colorId: 'lemon' }],
+          },
+          {
+            rowType: 'round',
+            endAction: 'none',
+            tokens: [
+              { stitch: 'sc', count: 1, loopTarget: 'both', colorId: 'mint' },
+              { stitch: 'sc_inc', count: 1, loopTarget: 'both', colorId: 'mint' },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: 'amigurumi_bowl',
+      title: '關卡 3：立體小碗（物理縮口）',
+      level: 'Lv.3',
+      desc: '觀察 3D 物理引擎如何模擬立體弧度！嘗試在圓盤邊緣用「短針」與「短針減針」，織片會自然向上捲成小碗。',
+      goalType: 'bowl',
+      checkGoal: (stats) => stats.totalStitches >= 30,
+      project: {
+        title: '關卡 3：立體小碗',
+        mode: 'round',
+        yarnColor: 'lavender',
+        rows: [
+          {
+            rowType: 'magic_ring',
+            endAction: 'join',
+            tokens: [{ stitch: 'sc', count: 6, loopTarget: 'both', colorId: 'lavender' }],
+          },
+          {
+            rowType: 'round',
+            endAction: 'join',
+            tokens: [{ stitch: 'sc_inc', count: 6, loopTarget: 'both', colorId: 'lavender' }],
+          },
+          {
+            rowType: 'round',
+            endAction: 'join',
+            tokens: [{ stitch: 'sc', count: 12, loopTarget: 'both', colorId: 'sky' }],
+          },
+          {
+            rowType: 'round',
+            endAction: 'none',
+            tokens: [{ stitch: 'sc_dec', count: 3, loopTarget: 'both', colorId: 'blush' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'dc_chart_demo',
+      title: '示範：長針來回練習（2D 織圖範例）',
+      level: '範例',
+      desc: '示範來回長針織片：底排鎖針起針，每行轉彎立 3 空針接 15 長針。切換右上「2D 符號圖」可看到與書本相同的標準斜線長針與行號箭頭！',
+      goalType: 'free',
+      project: {
+        title: '長針來回練習片',
+        mode: 'flat',
+        yarnColor: 'sky',
+        rows: [
+          {
+            rowType: 'foundation',
+            endAction: 'turn',
+            tokens: [{ stitch: 'ch', count: 15, loopTarget: 'both', colorId: 'mint' }],
+          },
+          {
+            rowType: 'flat',
+            endAction: 'turn',
+            tokens: [
+              { stitch: 'turning_ch', count: 3, loopTarget: 'both', colorId: 'sky' },
+              { stitch: 'dc', count: 15, loopTarget: 'both', colorId: 'sky' },
+            ],
+          },
+          {
+            rowType: 'flat',
+            endAction: 'turn',
+            tokens: [
+              { stitch: 'turning_ch', count: 3, loopTarget: 'both', colorId: 'terracotta' },
+              { stitch: 'dc', count: 15, loopTarget: 'both', colorId: 'terracotta' },
+            ],
+          },
+          {
+            rowType: 'flat',
+            endAction: 'turn',
+            tokens: [
+              { stitch: 'turning_ch', count: 3, loopTarget: 'both', colorId: 'lavender' },
+              { stitch: 'dc', count: 15, loopTarget: 'both', colorId: 'lavender' },
+            ],
+          },
+        ],
+      },
+    },
+  ];
+
+  global.CrochetStudio = global.CrochetStudio || {};
+  global.CrochetStudio.STITCHES = STITCHES;
+  global.CrochetStudio.STITCH_ORDER = STITCH_ORDER;
+  global.CrochetStudio.YARN_COLORS = YARN_COLORS;
+  global.CrochetStudio.LOOP_TARGETS = LOOP_TARGETS;
+  global.CrochetStudio.QUESTS = QUESTS;
+})(window);
+
+
+// ===== engine.js =====
+/**
+ * 編織拓樸編譯器與 3D PBD 彈性物理模擬引擎
+ * 將 Pattern AST 編譯為針目節點與約束彈簧，並即時計算 3D 位置與張力。
+ */
+(function (global) {
+  const { STITCHES } = global.CrochetStudio;
+
+  let uidCounter = 1;
+  function nextId(prefix = 'id') {
+    uidCounter += 1;
+    return `${prefix}_${Date.now().toString(36)}_${uidCounter}`;
+  }
+
+  function cloneProject(project) {
+    return JSON.parse(JSON.stringify(project));
+  }
+
+  function normalizeProject(raw) {
+    const p = cloneProject(raw);
+    p.id = p.id || nextId('proj');
+    p.title = p.title || '我的鉤織作品';
+    p.mode = p.mode || 'flat';
+    p.yarnColor = p.yarnColor || 'sky';
+    p.rows = (p.rows || []).map((r, idx) => ({
+      id: r.id || nextId('row'),
+      index: idx,
+      rowType: r.rowType || (idx === 0 ? 'foundation' : p.mode === 'round' ? 'round' : 'flat'),
+      endAction: r.endAction || 'none',
+      tokens: (r.tokens || []).map((t) => ({
+        id: t.id || nextId('tok'),
+        stitch: t.stitch || 'sc',
+        count: Math.max(1, parseInt(t.count, 10) || 1),
+        loopTarget: t.loopTarget || 'both',
+        colorId: t.colorId || p.yarnColor || 'sky',
+      })),
+    }));
+    if (p.rows.length === 0) {
+      p.rows.push({
+        id: nextId('row'),
+        index: 0,
+        rowType: 'foundation',
+        endAction: 'none',
+        tokens: [],
+      });
+    }
+    return p;
+  }
+
+  /**
+   * 編譯 AST 成為可物理模擬的 CrochetGraph
+   * @param {Object} project
+   * @param {Map<string, {x:number,y:number,z:number}>} prevPositions 用於增量穩定位置
+   */
+  function compileAndSimulate(project, prevPositions = new Map()) {
+    const nodes = [];
+    const nodeMap = new Map();
+    const constraints = [];
+    const rowSummaries = [];
+    const warnings = [];
+
+    const STITCH_W = 26;
+    const STITCH_H = 26;
+
+    let prevTopLoops = []; // 上一行可供掛載的頂部針目節點陣列（按織造順序）
+    let prevRowType = null;
+    let prevEndAction = 'none';
+    let lastNode = null;
+    let totalStitches = 0;
+
+    // 追蹤每行初始走向方向（+1 向右，-1 向左）
+    let flatDirection = 1;
+
+    for (let rIdx = 0; rIdx < project.rows.length; rIdx++) {
+      const row = project.rows[rIdx];
+      const rowNodes = [];
+      const rowTopLoops = [];
+
+      // 決定本行如何消耗上一行的針目
+      let availableLoops = [...prevTopLoops];
+      if (row.rowType === 'flat' && prevEndAction === 'turn') {
+        // 片鉤翻面：倒序走上一行的頂部針目
+        availableLoops.reverse();
+        flatDirection = -flatDirection;
+      } else if (row.rowType === 'round' || row.rowType === 'magic_ring') {
+        flatDirection = 1;
+      }
+
+      // 計算本行所有展開的單針動作（若為加針如 V/FV/TV，展開為同底針上的 2 個 V 字分岔針目）
+      const expandedUnits = [];
+      for (let tIdx = 0; tIdx < row.tokens.length; tIdx++) {
+        const tok = row.tokens[tIdx];
+        const def = STITCHES[tok.stitch] || STITCHES.sc;
+        const isIncrease = def.producesTop === 2 && def.consumesBase === 1;
+        for (let u = 0; u < tok.count; u++) {
+          if (isIncrease) {
+            expandedUnits.push({
+              tokenId: tok.id,
+              tokenIndex: tIdx,
+              unitIndex: u,
+              subIndex: 0,
+              sharePrevParent: false,
+              effectiveConsumes: 1,
+              effectiveProduces: 1,
+              effectiveWidth: 1.0,
+              stitch: tok.stitch,
+              def,
+              loopTarget: tok.loopTarget || 'both',
+              colorId: tok.colorId || project.yarnColor || 'sky',
+            });
+            expandedUnits.push({
+              tokenId: tok.id,
+              tokenIndex: tIdx,
+              unitIndex: u,
+              subIndex: 1,
+              sharePrevParent: true,
+              effectiveConsumes: 0,
+              effectiveProduces: 1,
+              effectiveWidth: 1.0,
+              stitch: tok.stitch,
+              def,
+              loopTarget: tok.loopTarget || 'both',
+              colorId: tok.colorId || project.yarnColor || 'sky',
+            });
+          } else {
+            expandedUnits.push({
+              tokenId: tok.id,
+              tokenIndex: tIdx,
+              unitIndex: u,
+              subIndex: 0,
+              sharePrevParent: false,
+              effectiveConsumes: def.consumesBase,
+              effectiveProduces: def.producesTop,
+              effectiveWidth: def.width,
+              stitch: tok.stitch,
+              def,
+              loopTarget: tok.loopTarget || 'both',
+              colorId: tok.colorId || project.yarnColor || 'sky',
+            });
+          }
+        }
+      }
+
+      // 若第 1 行接在 foundation 鎖針後面且開頭是空針、總消耗剛好少 1 針（如草圖 10 鎖針 -> 1 空針, 9 短針）
+      const consumedInRow = expandedUnits.reduce((sum, u) => sum + u.effectiveConsumes, 0);
+      let loopCursor = 0;
+      let foundationOffsetAligned = false;
+      if (
+        rIdx === 1 &&
+        prevRowType === 'foundation' &&
+        availableLoops.length > 0 &&
+        expandedUnits.length > 0 &&
+        expandedUnits[0].def.isTurningChain &&
+        consumedInRow === availableLoops.length - 1
+      ) {
+        // 第一個基礎鎖針留給轉彎立針位置，其餘 9 針精準對齊
+        foundationOffsetAligned = true;
+      }
+
+      // 魔術環起針：建立虛擬中心錨點
+      let ringCenterNode = null;
+      if (row.rowType === 'magic_ring' && expandedUnits.length > 0) {
+        ringCenterNode = {
+          id: `ring_center_${rIdx}`,
+          isAnchor: true,
+          rowIndex: rIdx,
+          x: 0,
+          y: 0,
+          z: 0,
+          ox: 0,
+          oy: 0,
+          oz: 0,
+          pinned: true,
+        };
+        nodes.push(ringCenterNode);
+        nodeMap.set(ringCenterNode.id, ringCenterNode);
+      }
+
+      const isRound = row.rowType === 'magic_ring' || row.rowType === 'round';
+      const estimatedCount = Math.max(expandedUnits.length, availableLoops.length, 1);
+
+      // 計算本行主針法高度與起立空針數，讓立針總高度精準等於主針法高度（避免邊緣拉扯扭曲）
+      const leadingTurnCount = expandedUnits.findIndex((u) => !u.def.isTurningChain);
+      const turnTotal = leadingTurnCount === -1 ? expandedUnits.length : leadingTurnCount;
+      const firstMainUnit = expandedUnits.find((u) => !u.def.isTurningChain);
+      const targetRowHeight = firstMainUnit ? firstMainUnit.def.height : 1.0;
+      const turnUnitHeight = turnTotal > 0 ? targetRowHeight / turnTotal : 0.8;
+      const rowHasShaping = expandedUnits.some(
+        (u) => u.def.producesTop === 2 || u.def.consumesBase >= 2
+      );
+
+      for (let i = 0; i < expandedUnits.length; i++) {
+        const unit = expandedUnits[i];
+        const def = unit.def;
+        const nodeId = `n_${rIdx}_${i}`;
+
+        // 找出這針掛載的底針父節點
+        const parentIds = [];
+        if (row.rowType === 'magic_ring') {
+          if (ringCenterNode) parentIds.push(ringCenterNode.id);
+        } else if (unit.sharePrevParent && rowNodes.length > 0) {
+          const prevBrother = rowNodes[rowNodes.length - 1];
+          parentIds.push(...prevBrother.parentIds);
+        } else if (unit.effectiveConsumes > 0 && availableLoops.length > 0) {
+          if (foundationOffsetAligned && loopCursor === 0) {
+            loopCursor = 1; // 跳過最邊緣當立針基底的那一鎖
+          }
+          for (let c = 0; c < unit.effectiveConsumes; c++) {
+            if (loopCursor < availableLoops.length) {
+              parentIds.push(availableLoops[loopCursor].id);
+              loopCursor++;
+            } else {
+              // 超出底針數：仍掛在最後一針上並發出新手提醒
+              const fallback = availableLoops[availableLoops.length - 1];
+              if (fallback) parentIds.push(fallback.id);
+            }
+          }
+        } else if (def.isTurningChain && availableLoops.length > 0) {
+          // 若連續多個立針，從底針開始逐節往上堆疊（避免全部擠在底部）
+          const prevTurn = rowNodes.length > 0 && rowNodes[rowNodes.length - 1].def.isTurningChain
+            ? rowNodes[rowNodes.length - 1]
+            : null;
+          if (prevTurn) {
+            parentIds.push(prevTurn.id);
+          } else {
+            const anchor = availableLoops[Math.min(loopCursor, availableLoops.length - 1)];
+            if (anchor) parentIds.push(anchor.id);
+          }
+        }
+
+        // 計算合理初始座標（優先延續上一幀座標以獲得平滑動畫）
+        let initX = 0;
+        let initY = 0;
+        let initZ = 0;
+        const cached = prevPositions.get(nodeId);
+        if (cached && cached.stitch === unit.stitch && cached.isRound === isRound) {
+          initX = cached.x;
+          initY = cached.y;
+          initZ = cached.z;
+        } else if (row.rowType === 'magic_ring') {
+          const angle = (i / estimatedCount) * Math.PI * 2;
+          const rad = STITCH_H * (0.95 + estimatedCount * 0.06);
+          initX = Math.cos(angle) * rad;
+          initY = Math.sin(angle) * rad;
+          initZ = 0;
+        } else if (row.rowType === 'foundation') {
+          initX = i * STITCH_W;
+          initY = 0;
+          initZ = 0;
+        } else if (isRound && parentIds.length > 0) {
+          const p = nodeMap.get(parentIds[0]);
+          const dist = Math.hypot(p.x, p.y) || STITCH_H;
+          const baseAngle = Math.atan2(p.y, p.x);
+          // 若同底針分岔出 2 針（加針 V 字展開），左右稍微張開角度
+          const fanOffset = unit.sharePrevParent ? 0.18 : def.producesTop === 2 ? -0.18 : 0;
+          const angle = baseAngle + fanOffset;
+          const nextRad = dist + def.height * STITCH_H * 1.05;
+          initX = Math.cos(angle) * nextRad;
+          initY = Math.sin(angle) * nextRad;
+          initZ = p.z + 1.5;
+        } else if (parentIds.length > 0) {
+          const p = nodeMap.get(parentIds[0]);
+          const turnOffsetX = def.isTurningChain && !p.def?.isTurningChain ? -flatDirection * STITCH_W * 0.55 : 0;
+          const stepH = def.isTurningChain ? turnUnitHeight : def.height;
+          initX = p.x + turnOffsetX + (unit.sharePrevParent ? flatDirection * STITCH_W * 0.45 : 0);
+          initY = p.y - stepH * STITCH_H; // 向上生長（Canvas Y 負方向為上）
+          initZ = p.z + (isRound ? (rIdx % 2 === 0 ? 1.5 : -1.5) : 0);
+        } else if (lastNode) {
+          initX = lastNode.x + flatDirection * STITCH_W;
+          initY = lastNode.y;
+          initZ = lastNode.z;
+        }
+
+        const node = {
+          id: nodeId,
+          orderIndex: nodes.length,
+          rowIndex: rIdx,
+          tokenId: unit.tokenId,
+          tokenIndex: unit.tokenIndex,
+          unitIndex: unit.unitIndex,
+          subIndex: unit.subIndex,
+          sharePrevParent: unit.sharePrevParent,
+          stitch: unit.stitch,
+          def,
+          effectiveHeight: def.isTurningChain ? turnUnitHeight : def.height,
+          effectiveProduces: unit.effectiveProduces,
+          effectiveWidth: unit.effectiveWidth,
+          hasShaping: rowHasShaping,
+          loopTarget: unit.loopTarget,
+          colorId: unit.colorId,
+          parentIds,
+          prevInRowId: rowNodes.length > 0 ? rowNodes[rowNodes.length - 1].id : null,
+          isRound,
+          flatDirection,
+          x: initX,
+          y: initY,
+          z: initZ,
+          ox: initX,
+          oy: initY,
+          oz: initZ,
+          pinned: row.rowType === 'foundation' && i === 0,
+          strain: 0,
+        };
+
+        nodes.push(node);
+        nodeMap.set(node.id, node);
+        rowNodes.push(node);
+        if (!def.isSkip) totalStitches += 1;
+
+        // 產生頂部可鉤針目
+        for (let p = 0; p < unit.effectiveProduces; p++) {
+          rowTopLoops.push(node);
+        }
+
+        // 建立約束彈簧：
+        // 1. 垂直掛載約束（本針 -> 父底針；首顆起立空針斜向偏移時使用實際幾何距離避免邊緣下墜）
+        for (const pid of parentIds) {
+          const pNode = nodeMap.get(pid);
+          if (!pNode) continue;
+          let restLen =
+            row.rowType === 'magic_ring'
+              ? STITCH_H * Math.max(0.85, expandedUnits.length / (Math.PI * 2)) * 0.95
+              : (node.effectiveHeight || def.height) * STITCH_H;
+          if (def.isTurningChain && !pNode.def?.isTurningChain && !isRound) {
+            restLen = Math.hypot(STITCH_W * 0.55, (node.effectiveHeight || def.height) * STITCH_H);
+          }
+          constraints.push({
+            a: node.id,
+            b: pid,
+            restLen,
+            stiffness: 0.52,
+            kind: 'post',
+          });
+        }
+
+        // 2. 水平毛線相鄰約束（本針 -> 本行前一針；連續立針已透過垂直 post 串接則略過重複水平約束）
+        if (rowNodes.length > 1) {
+          const prevNode = rowNodes[rowNodes.length - 2];
+          if (!(def.isTurningChain && prevNode.def.isTurningChain)) {
+            let restW = ((unit.effectiveWidth + prevNode.effectiveWidth) * 0.5) * STITCH_W;
+            if (def.isTurningChain || prevNode.def.isTurningChain) {
+              restW = STITCH_W * 0.55;
+            }
+            constraints.push({
+              a: prevNode.id,
+              b: node.id,
+              restLen: restW,
+              stiffness: 0.52,
+              kind: 'yarn',
+            });
+          }
+
+          // 3. 剪切斜向穩定約束（僅對一般針目建立，避免立針把相鄰長針拉斜）
+          if (!def.isTurningChain && !prevNode.def.isTurningChain && prevNode.parentIds.length > 0 && parentIds.length > 0) {
+            const pA = prevNode.parentIds[0];
+            const pB = parentIds[0];
+            if (pA !== pB) {
+              const diagLen = Math.hypot(STITCH_W, def.height * STITCH_H);
+              constraints.push({
+                a: node.id,
+                b: pA,
+                restLen: diagLen,
+                stiffness: 0.28,
+                kind: 'shear',
+              });
+              constraints.push({
+                a: prevNode.id,
+                b: pB,
+                restLen: diagLen,
+                stiffness: 0.28,
+                kind: 'shear',
+              });
+            }
+          }
+        }
+
+        // 4. 跨行垂直抗折彎約束（連接到祖父底針，防止織到第 3 排時織片像手風琴一樣對折內縮）
+        if (!isRound && !def.isTurningChain && parentIds.length === 1) {
+          const pNode = nodeMap.get(parentIds[0]);
+          if (pNode && !pNode.def?.isTurningChain && pNode.parentIds && pNode.parentIds.length > 0) {
+            const gpId = pNode.parentIds[0];
+            const gpNode = nodeMap.get(gpId);
+            if (gpNode && !gpNode.isAnchor) {
+              constraints.push({
+                a: node.id,
+                b: gpId,
+                restLen: (def.height + pNode.def.height) * STITCH_H,
+                stiffness: 0.30,
+                kind: 'bend',
+              });
+            }
+          }
+        }
+
+        lastNode = node;
+      }
+
+      // 圈鉤首尾縫合約束
+      if (isRound && rowNodes.length >= 3 && (row.endAction === 'join' || row.rowType === 'magic_ring')) {
+        const first = rowNodes[0];
+        const last = rowNodes[rowNodes.length - 1];
+        constraints.push({
+          a: last.id,
+          b: first.id,
+          restLen: STITCH_W,
+          stiffness: 0.7,
+          kind: 'yarn',
+        });
+      }
+
+      // 片鉤每一行都加入水平跨一針抗皺約束，維持平織織片寬度不內縮
+      if (!isRound) {
+        const flatMain = rowNodes.filter((n) => !n.def.isTurningChain);
+        for (let k = 0; k < flatMain.length - 2; k++) {
+          const a = flatMain[k];
+          const b = flatMain[k + 2];
+          const mid = flatMain[k + 1];
+          const spanW = (a.effectiveWidth * 0.5 + mid.effectiveWidth + b.effectiveWidth * 0.5) * STITCH_W;
+          constraints.push({
+            a: a.id,
+            b: b.id,
+            restLen: spanW,
+            stiffness: 0.26,
+            kind: 'bend',
+          });
+        }
+      }
+
+      // 本行針數統計與防呆診斷
+      const requiredLoops = availableLoops.length;
+      const usedLoops = foundationOffsetAligned ? loopCursor : loopCursor;
+      const effectiveRequired = foundationOffsetAligned ? requiredLoops - 1 : requiredLoops;
+      const remainingLoops = Math.max(0, effectiveRequired - usedLoops);
+      const overflowLoops = Math.max(0, consumedInRow - effectiveRequired);
+
+      if (rIdx > 0 && row.rowType !== 'magic_ring' && overflowLoops > 0 && requiredLoops > 0) {
+        warnings.push({
+          rowIndex: rIdx,
+          type: 'overflow',
+          message: `第 ${rIdx} 行多鉤了 ${overflowLoops} 個底針位置（上一行只有 ${requiredLoops} 個可鉤針目），可能會出現波浪擠壓喔！`,
+        });
+      } else if (
+        rIdx > 0 &&
+        row.endAction !== 'none' &&
+        remainingLoops > 0 &&
+        row.rowType !== 'magic_ring'
+      ) {
+        warnings.push({
+          rowIndex: rIdx,
+          type: 'short',
+          message: `第 ${rIdx} 行還剩 ${remainingLoops} 個底針沒鉤完就換行了，織片邊緣可能會內縮。`,
+        });
+      }
+
+      if (
+        rIdx > 0 &&
+        row.rowType === 'flat' &&
+        expandedUnits.length > 0 &&
+        !expandedUnits[0].def.isTurningChain &&
+        expandedUnits[0].stitch !== 'ch' &&
+        expandedUnits[0].stitch !== 'slst'
+      ) {
+        warnings.push({
+          rowIndex: rIdx,
+          type: 'missing_turn_ch',
+          message: `第 ${rIdx} 行沒有先立「空針」直接鉤${expandedUnits[0].def.name}，邊角高度可能會略為拉緊。`,
+        });
+      }
+
+      rowSummaries.push({
+        rowIndex: rIdx,
+        rowType: row.rowType,
+        endAction: row.endAction,
+        flatDirection,
+        isRound,
+        stitchCount: rowNodes.filter((n) => !n.def.isSkip).length,
+        producedTopLoops: rowTopLoops.length,
+        availableBaseLoops: effectiveRequired,
+        usedBaseLoops: Math.min(usedLoops, effectiveRequired),
+        remainingBaseLoops: remainingLoops,
+        overflowLoops,
+      });
+
+      prevTopLoops = rowTopLoops;
+      prevRowType = row.rowType;
+      prevEndAction = row.endAction;
+    }
+
+    // 計算「鉤針游標」位置：下一針會鉤入哪個底針
+    let nextTargetNode = null;
+    const activeRowIdx = project.rows.length - 1;
+    const activeRow = project.rows[activeRowIdx];
+    const activeSummary = rowSummaries[activeRowIdx];
+    if (activeRowIdx > 0 && activeRow && activeRow.rowType !== 'magic_ring') {
+      const prevSummaryNodes = nodes.filter((n) => n.rowIndex === activeRowIdx - 1);
+      // 從上一行的 topLoops 推算下一個未被使用的槽位
+      const prevRowObj = project.rows[activeRowIdx - 1];
+      let prevLoops = [];
+      for (const n of prevSummaryNodes) {
+        const prod = n.effectiveProduces !== undefined ? n.effectiveProduces : n.def.producesTop;
+        for (let p = 0; p < prod; p++) prevLoops.push(n);
+      }
+      if (activeRow.rowType === 'flat' && prevRowObj.endAction === 'turn') {
+        prevLoops.reverse();
+      }
+      const usedCount = activeSummary ? activeSummary.usedBaseLoops : 0;
+      if (usedCount < prevLoops.length) {
+        nextTargetNode = prevLoops[usedCount];
+      }
+    }
+
+    // 執行 PBD (Position-Based Dynamics) 3D 彈性求解
+    relaxPhysics(nodes, nodeMap, constraints);
+
+    // 置中模型以便於 3D 視窗展示
+    centerNodes(nodes);
+
+    // 計算每針張力（Strain）與作品預估尺寸
+    computeStrainAndMetrics(nodes, nodeMap, constraints);
+
+    const bounds = getBounds(nodes);
+    // 以 4mm 鉤針 + 中粗牛奶棉估算（約 1 短針 = 0.55 cm）
+    const scaleCm = 0.55 / STITCH_W;
+    const widthCm = +(bounds.width * scaleCm).toFixed(1);
+    const heightCm = +(bounds.height * scaleCm).toFixed(1);
+    const yarnMeters = +(totalStitches * 0.042).toFixed(1);
+
+    return {
+      nodes,
+      nodeMap,
+      constraints,
+      rowSummaries,
+      warnings,
+      nextTargetNode,
+      totalStitches,
+      widthCm,
+      heightCm,
+      yarnMeters,
+      bounds,
+    };
+  }
+
+  function relaxPhysics(nodes, nodeMap, constraints) {
+    if (nodes.length === 0) return;
+
+    const iterations = nodes.length > 250 ? 45 : 75;
+
+    for (let iter = 0; iter < iterations; iter++) {
+      // 1. 滿足距離彈簧約束
+      for (let i = 0; i < constraints.length; i++) {
+        const c = constraints[i];
+        const a = nodeMap.get(c.a);
+        const b = nodeMap.get(c.b);
+        if (!a || !b) continue;
+
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dz = b.z - a.z;
+        const dist = Math.hypot(dx, dy, dz) || 0.0001;
+        const diff = (dist - c.restLen) / dist;
+        const k = c.stiffness;
+
+        const wA = a.pinned ? 0 : 1;
+        const wB = b.pinned ? 0 : 1;
+        const wSum = wA + wB;
+        if (wSum === 0) continue;
+
+        const corrX = dx * diff * k;
+        const corrY = dy * diff * k;
+        const corrZ = dz * diff * k;
+
+        if (!a.pinned) {
+          a.x += corrX * (wA / wSum);
+          a.y += corrY * (wA / wSum);
+          a.z += corrZ * (wA / wSum);
+        }
+        if (!b.pinned) {
+          b.x -= corrX * (wB / wSum);
+          b.y -= corrY * (wB / wSum);
+          b.z -= corrZ * (wB / wSum);
+        }
+      }
+
+      // 2. 溫和排斥力（僅在針目過於擁擠重疊時作用，圈鉤過擠時自然產生立體波浪 Z 起伏）
+      const minSep = 12;
+      const minSepSq = minSep * minSep;
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        if (a.isAnchor) continue;
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          if (b.isAnchor) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dz = b.z - a.z;
+          const dSq = dx * dx + dy * dy + dz * dz;
+          if (dSq > 0.001 && dSq < minSepSq) {
+            const d = Math.sqrt(dSq);
+            const push = ((minSep - d) / d) * 0.18;
+            const zKick = (a.isRound || b.isRound) && Math.abs(dz) < 1.5 ? ((i % 2 === 0 ? 1 : -1) * 0.45) : 0;
+            if (!a.pinned) {
+              a.x -= dx * push;
+              a.y -= dy * push;
+              a.z -= dz * push + zKick;
+            }
+            if (!b.pinned) {
+              b.x += dx * push;
+              b.y += dy * push;
+              b.z += dz * push - zKick;
+            }
+          }
+        }
+      }
+
+      // 3. 輕微平鋪引導（在世界座標系中維持片鉤底排水平；無加減針的平織織片保持穩定平面）
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (n.rowIndex === 0 && !n.isRound && !n.pinned) {
+          n.y *= 0.85;
+          n.z *= 0.85;
+        } else if (!n.isRound && !n.hasShaping && !n.pinned) {
+          n.z *= 0.82;
+        }
+      }
+    }
+  }
+
+  function centerNodes(nodes) {
+    const stitchNodes = nodes.filter((n) => !n.isAnchor);
+    if (stitchNodes.length === 0) return;
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    for (const n of stitchNodes) {
+      cx += n.x;
+      cy += n.y;
+      cz += n.z;
+    }
+    cx /= stitchNodes.length;
+    cy /= stitchNodes.length;
+    cz /= stitchNodes.length;
+    for (const n of nodes) {
+      // 保留世界座標給下一幀增量模擬，避免置中偏移破壞底排基準
+      n.wx = n.x;
+      n.wy = n.y;
+      n.wz = n.z;
+      n.x -= cx;
+      n.y -= cy;
+      n.z -= cz;
+    }
+  }
+
+  function computeStrainAndMetrics(nodes, nodeMap, constraints) {
+    const counts = new Map();
+    const sums = new Map();
+    for (const c of constraints) {
+      if (c.kind === 'shear' || c.kind === 'bend') continue;
+      const a = nodeMap.get(c.a);
+      const b = nodeMap.get(c.b);
+      if (!a || !b) continue;
+      const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      const ratio = (d - c.restLen) / Math.max(c.restLen, 1);
+      for (const id of [c.a, c.b]) {
+        sums.set(id, (sums.get(id) || 0) + ratio);
+        counts.set(id, (counts.get(id) || 0) + 1);
+      }
+    }
+    for (const n of nodes) {
+      const cnt = counts.get(n.id) || 1;
+      n.strain = (sums.get(n.id) || 0) / cnt;
+    }
+  }
+
+  function getBounds(nodes) {
+    if (nodes.length === 0) return { minX: 0, maxX: 0, minY: 0, maxY: 0, width: 0, height: 0 };
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const n of nodes) {
+      if (n.isAnchor) continue;
+      if (n.x < minX) minX = n.x;
+      if (n.x > maxX) maxX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.y > maxY) maxY = n.y;
+    }
+    if (minX === Infinity) return { minX: 0, maxX: 0, minY: 0, maxY: 0, width: 0, height: 0 };
+    return {
+      minX,
+      maxX,
+      minY,
+      maxY,
+      width: Math.max(20, maxX - minX + 26),
+      height: Math.max(20, maxY - minY + 26),
+    };
+  }
+
+  global.CrochetStudio = global.CrochetStudio || {};
+  global.CrochetStudio.nextId = nextId;
+  global.CrochetStudio.cloneProject = cloneProject;
+  global.CrochetStudio.normalizeProject = normalizeProject;
+  global.CrochetStudio.compileAndSimulate = compileAndSimulate;
+})(window);
+
+
+// ===== parser.js =====
+/**
+ * 雙向符號轉換器與多語系織圖解析器
+ * 支援：中文名稱/簡寫、日系符號(○×TFVA)、US/UK 英文縮寫、CrochetPARADE 語法
+ */
+(function (global) {
+  const { STITCHES, LOOP_TARGETS, nextId } = global.CrochetStudio;
+
+  function formatToken(tok, format) {
+    const def = STITCHES[tok.stitch] || STITCHES.sc;
+    const count = tok.count;
+    const loopSuffix =
+      tok.loopTarget === 'blo'
+        ? format === 'us' || format === 'uk' || format === 'parade'
+          ? ' (BLO)'
+          : ' [內半針]'
+        : tok.loopTarget === 'flo'
+        ? format === 'us' || format === 'uk' || format === 'parade'
+          ? ' (FLO)'
+          : ' [外半針]'
+        : '';
+
+    switch (format) {
+      case 'zh_block':
+        return `${count} ${def.name}${loopSuffix}`;
+      case 'zh_prose':
+        return `${count} 針${def.name}${
+          tok.loopTarget === 'blo' ? '（只挑內半針）' : tok.loopTarget === 'flo' ? '（只挑外半針）' : ''
+        }`;
+      case 'symbol':
+        return `${count}${def.symbol}${loopSuffix}`;
+      case 'us':
+        return `${count} ${def.us}${loopSuffix}`;
+      case 'uk':
+        return `${count} ${def.uk}${loopSuffix}`;
+      case 'parade': {
+        const base = def.parade;
+        const prefix = count > 1 ? `${count}` : '';
+        const targetMod = tok.loopTarget === 'blo' ? '@B' : tok.loopTarget === 'flo' ? '@F' : '';
+        return `${prefix}${base}${targetMod}`;
+      }
+      default:
+        return `${count} ${def.name}`;
+    }
+  }
+
+  function exportPattern(project, format) {
+    const lines = [];
+    for (const row of project.rows) {
+      if (row.tokens.length === 0 && row.endAction === 'none') continue;
+      const prefix =
+        format === 'zh_prose'
+          ? row.rowType === 'magic_ring'
+            ? `第 ${row.index} 圈（魔術環起針）：`
+            : row.rowType === 'round'
+            ? `第 ${row.index} 圈：`
+            : `第 ${row.index} 行：`
+          : format === 'parade'
+          ? ''
+          : format === 'us' || format === 'uk'
+          ? `${row.rowType === 'round' || row.rowType === 'magic_ring' ? 'Rnd' : 'Row'} ${row.index}: `
+          : `${row.index}: `;
+
+      let body = row.tokens.map((t) => formatToken(t, format)).join(format === 'zh_prose' ? '，' : ', ');
+      if (row.rowType === 'magic_ring') {
+        if (format === 'parade') body = `MR, ${body}`;
+        else if (format === 'us' || format === 'uk') body = `MR: ${body}`;
+        else if (format === 'symbol') body = `◎ ${body}`;
+        else if (format === 'zh_block') body = `環起: ${body}`;
+      }
+
+      let endStr = '';
+      if (row.endAction === 'turn') {
+        if (format === 'zh_prose') endStr = '，翻面';
+        else if (format === 'parade') endStr = '; turn';
+        else endStr = ', turn';
+      } else if (row.endAction === 'join') {
+        if (format === 'zh_prose') endStr = '，引拔結束本圈';
+        else if (format === 'parade') endStr = '; join';
+        else endStr = ', join';
+      } else if (row.endAction === 'fasten_off') {
+        if (format === 'zh_prose') endStr = '，斷線收尾';
+        else if (format === 'parade') endStr = '; fasten_off';
+        else endStr = ', 縫合收尾';
+      }
+
+      lines.push(`${prefix}${body}${endStr}`);
+    }
+    return lines.join('\n');
+  }
+
+  // 別名對照表（支援直接輸入中文、英文、符號）
+  const ALIAS_MAP = {
+    鎖針: 'ch', 鎖: 'ch', ch: 'ch', '○': 'ch', o: 'ch', '0': 'ch',
+    空針: 'turning_ch', 空: 'turning_ch', 立針: 'turning_ch', 立: 'turning_ch',
+    短針: 'sc', 短: 'sc', sc: 'sc', x: 'sc', '×': 'sc', '+': 'sc',
+    中長針: 'hdc', 中長: 'hdc', 中: 'hdc', hdc: 'hdc', t: 'hdc', '┬': 'hdc',
+    長針: 'dc', 長: 'dc', dc: 'dc', f: 'dc', '┼': 'dc',
+    長長針: 'tr', 長長: 'tr', tr: 'tr', e: 'tr',
+    引拔針: 'slst', 引拔: 'slst', 引: 'slst', slst: 'slst', sl: 'slst', '●': 'slst',
+    短針加針: 'sc_inc', 加針: 'sc_inc', 加: 'sc_inc', inc: 'sc_inc', v: 'sc_inc', '2sc': 'sc_inc',
+    短針減針: 'sc_dec', 減針: 'sc_dec', 減: 'sc_dec', dec: 'sc_dec', a: 'sc_dec', sc2tog: 'sc_dec',
+    長針加針: 'dc_inc', 長加: 'dc_inc', fv: 'dc_inc', '2dc': 'dc_inc',
+    長針減針: 'dc_dec', 長減: 'dc_dec', fa: 'dc_dec', dc2tog: 'dc_dec',
+    中長加針: 'hdc_inc', 中加: 'hdc_inc', tv: 'hdc_inc', '2hdc': 'hdc_inc',
+    空一針: 'skip', 跳針: 'skip', 跳: 'skip', sk: 'skip', skip: 'skip', '↷': 'skip',
+    棗形針: 'puff', 棗: 'puff', puff: 'puff', '⬯': 'puff',
+    爆米花針: 'popcorn', 爆米花: 'popcorn', popcorn: 'popcorn', pop: 'popcorn', '✿': 'popcorn',
+    狗牙針: 'picot', 狗牙: 'picot', picot: 'picot', '▲': 'picot',
+  };
+
+  /**
+   * 展開括號重複，例如 `(1短, 1加)*6` -> `1短, 1加, 1短, 1加...`
+   */
+  function expandRepeats(line) {
+    return line.replace(/\(([^)]+)\)\s*[*×x]\s*(\d+)/gi, (_, inner, timesStr) => {
+      const times = Math.min(36, Math.max(1, parseInt(timesStr, 10) || 1));
+      return Array(times).fill(inner).join(', ');
+    });
+  }
+
+  /**
+   * 將純文字織圖解析成 PatternRow[]
+   */
+  function parseTextToRows(rawText, defaultColor = 'sky') {
+    const lines = rawText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !l.startsWith('#') && !l.startsWith('//'));
+
+    const rows = [];
+    const errors = [];
+
+    lines.forEach((origLine, idx) => {
+      let line = origLine;
+      // 移除開頭行號例如 "0:", "Row 1:", "R2:"
+      line = line.replace(/^(?:row|rnd|r)?\s*\d+\s*[:：.]\s*/i, '');
+
+      let isMagicRing = false;
+      if (/^(?:環起|魔術環|mr|◎)\s*[:：,]?\s*/i.test(line)) {
+        isMagicRing = true;
+        line = line.replace(/^(?:環起|魔術環|mr|◎)\s*[:：,]?\s*/i, '');
+      }
+
+      let endAction = 'none';
+      if (/[,;\s]*(?:turn|翻面)\s*$/i.test(line)) {
+        endAction = 'turn';
+        line = line.replace(/[,;\s]*(?:turn|翻面)\s*$/i, '');
+      } else if (/[,;\s]*(?:join|引拔結束|換圈)\s*$/i.test(line)) {
+        endAction = 'join';
+        line = line.replace(/[,;\s]*(?:join|引拔結束|換圈)\s*$/i, '');
+      } else if (/[,;\s]*(?:fasten_off|縫合|斷線|收尾)\s*$/i.test(line)) {
+        endAction = 'fasten_off';
+        line = line.replace(/[,;\s]*(?:fasten_off|縫合|斷線|收尾)\s*$/i, '');
+      }
+
+      line = expandRepeats(line);
+      const parts = line.split(/[,，;；]+/).map((s) => s.trim()).filter(Boolean);
+      const tokens = [];
+
+      for (const part of parts) {
+        let loopTarget = 'both';
+        let cleanPart = part;
+        if (/@b|\bblo\b|內半針/i.test(cleanPart)) {
+          loopTarget = 'blo';
+          cleanPart = cleanPart.replace(/@b|\(?blo\)?|\[?內半針\]?/gi, '').trim();
+        } else if (/@f|\bflo\b|外半針/i.test(cleanPart)) {
+          loopTarget = 'flo';
+          cleanPart = cleanPart.replace(/@f|\(?flo\)?|\[?外半針\]?/gi, '').trim();
+        }
+
+        // 支援同段內空白分隔的多針法，例如 "1空 9短"
+        const subParts = cleanPart.match(/(\d*\s*[a-zA-Z\u4e00-\u9fa5○×┼┬●⬯✿▲↷+]+)/g) || [cleanPart];
+        for (const sp of subParts) {
+          const m = sp.trim().match(/^(\d+)?\s*(.+)$/);
+          if (!m) continue;
+          const count = m[1] ? Math.max(1, parseInt(m[1], 10)) : 1;
+          const rawKey = m[2].trim().toLowerCase().replace(/\s+/g, '');
+          const stitchId = ALIAS_MAP[rawKey];
+          if (!stitchId) {
+            errors.push(`第 ${idx} 行無法辨識「${sp.trim()}」`);
+          } else {
+            // 若和上一個 token 相同則合併
+            const last = tokens[tokens.length - 1];
+            if (last && last.stitch === stitchId && last.loopTarget === loopTarget) {
+              last.count += count;
+            } else {
+              tokens.push({
+                id: nextId('tok'),
+                stitch: stitchId,
+                count,
+                loopTarget,
+                colorId: defaultColor,
+              });
+            }
+          }
+        }
+      }
+
+      const rowType = isMagicRing
+        ? 'magic_ring'
+        : idx === 0 && tokens.every((t) => t.stitch === 'ch' || t.stitch === 'turning_ch')
+        ? 'foundation'
+        : isMagicRing || endAction === 'join' || (rows[0] && rows[0].rowType === 'magic_ring')
+        ? 'round'
+        : 'flat';
+
+      rows.push({
+        id: nextId('row'),
+        index: idx,
+        rowType,
+        endAction,
+        tokens,
+      });
+    });
+
+    if (rows.length === 0) {
+      rows.push({
+        id: nextId('row'),
+        index: 0,
+        rowType: 'foundation',
+        endAction: 'none',
+        tokens: [],
+      });
+    }
+
+    return { rows, errors };
+  }
+
+  global.CrochetStudio = global.CrochetStudio || {};
+  global.CrochetStudio.exportPattern = exportPattern;
+  global.CrochetStudio.parseTextToRows = parseTextToRows;
+})(window);
+
+
+// ===== audio.js =====
+/**
+ * 療癒系 Web Audio 合成音效引擎（零外部音檔）
+ */
+(function (global) {
+  let ctx = null;
+  let enabled = true;
+
+  function ensureCtx() {
+    if (!enabled) return null;
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) ctx = new AudioCtx();
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.08, delay = 0) {
+    const audio = ensureCtx();
+    if (!audio) return;
+    const now = audio.currentTime + delay;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 1.15), now + duration);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  const SoundFX = {
+    setEnabled(val) {
+      enabled = !!val;
+    },
+    isEnabled() {
+      return enabled;
+    },
+    stitch(height = 1) {
+      // 依針法高度給柔和不同的木質/毛線音高
+      const base = 360 + Math.min(260, height * 90);
+      playTone(base, 0.075, 'triangle', 0.07);
+    },
+    turn() {
+      playTone(523.25, 0.09, 'sine', 0.07, 0);
+      playTone(659.25, 0.12, 'sine', 0.07, 0.06);
+    },
+    undo() {
+      playTone(340, 0.07, 'sine', 0.05, 0);
+      playTone(260, 0.08, 'sine', 0.04, 0.04);
+    },
+    celebrate() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        playTone(f, 0.22, 'triangle', 0.08, i * 0.08);
+      });
+    },
+  };
+
+  global.CrochetStudio = global.CrochetStudio || {};
+  global.CrochetStudio.SoundFX = SoundFX;
+})(window);
+
+
+// ===== renderer.js =====
+/**
+ * 即時 3D 立體毛線 & 2D 符號圖解渲染器
+ * 支援滑鼠拖曳旋轉、滾輪縮放、點擊針目雙向連動、張力熱圖、鉤針游標與逐針重播。
+ */
+(function (global) {
+  const { YARN_COLORS } = global.CrochetStudio;
+
+  function getColorInfo(colorId) {
+    return YARN_COLORS.find((c) => c.id === colorId) || YARN_COLORS[2];
+  }
+
+  function strainToColor(strain) {
+    if (strain > 0.25) return { hex: '#F06A6A', shade: '#B53838' }; // 拉扯過緊
+    if (strain > 0.12) return { hex: '#F6B85E', shade: '#C48128' }; // 略緊
+    if (strain < -0.18) return { hex: '#6BA7F2', shade: '#396EB5' }; // 過鬆擠壓
+    return { hex: '#6FD19E', shade: '#3C9B6B' }; // 張力平衡
+  }
+
+  function project3D(x, y, z, cam, width, height) {
+    const cosY = Math.cos(cam.yaw);
+    const sinY = Math.sin(cam.yaw);
+    const cosX = Math.cos(cam.pitch);
+    const sinX = Math.sin(cam.pitch);
+
+    // 繞 Y 軸旋轉
+    const x1 = x * cosY - z * sinY;
+    const z1 = x * sinY + z * cosY;
+    // 繞 X 軸旋轉
+    const y2 = y * cosX - z1 * sinX;
+    const z2 = y * sinX + z1 * cosX;
+
+    const fov = 720;
+    const depth = Math.max(120, fov + z2);
+    const persp = (fov / depth) * cam.zoom;
+
+    return {
+      sx: width * 0.5 + cam.panX + x1 * persp,
+      sy: height * 0.5 + cam.panY + y2 * persp,
+      depth: z2,
+      scale: persp,
+    };
+  }
+
+  function drawCapsule(ctx, x1, y1, x2, y2, thickness, color, shade, isHighlighted) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    if (isHighlighted) {
+      ctx.strokeStyle = 'rgba(255, 196, 61, 0.75)';
+      ctx.lineWidth = thickness + 7;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    // 陰影邊框（手作線條立體感）
+    ctx.strokeStyle = shade;
+    ctx.lineWidth = thickness + 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // 主毛線體
+    ctx.strokeStyle = color;
+    ctx.lineWidth = thickness;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // 毛線高光紋理（偏移一點點製造立體股線感）
+    ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+    ctx.lineWidth = Math.max(1.2, thickness * 0.28);
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * thickness * 0.18, y1 + ny * thickness * 0.18);
+    ctx.lineTo(x2 + nx * thickness * 0.18, y2 + ny * thickness * 0.18);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawStitchCrown(ctx, p, n, camScale, color, shade, isHighlighted, showLabels, latestPulse) {
+    const r = Math.max(4, 6.2 * camScale) * latestPulse;
+    ctx.save();
+
+    if (isHighlighted) {
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, r + 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 208, 70, 0.55)';
+      ctx.fill();
+    }
+
+    if (n.def.isPuffy) {
+      // 棗形針/爆米花針：立體小圓球簇
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, r * 1.45, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = shade;
+      ctx.stroke();
+    } else if (n.stitch === 'ch' || n.stitch === 'turning_ch') {
+      // 鎖針：小橢圓環
+      ctx.beginPath();
+      ctx.ellipse(p.sx, p.sy, r * 1.15, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = shade;
+      ctx.stroke();
+    } else {
+      // 標準針目頂部 V 字鎖辮（方便新手辨識下一行要挑的針目！）
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = shade;
+      ctx.stroke();
+
+      // 內半針/外半針提示小線條
+      ctx.beginPath();
+      ctx.moveTo(p.sx - r * 0.5, p.sy - r * 0.15);
+      ctx.lineTo(p.sx, p.sy + r * 0.35);
+      ctx.lineTo(p.sx + r * 0.5, p.sy - r * 0.15);
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+    }
+
+    if (showLabels && camScale > 0.55) {
+      ctx.fillStyle = '#4E3824';
+      ctx.font = `bold ${Math.round(10 * Math.min(1.2, camScale))}px "Noto Sans TC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(n.def.shortName, p.sx, p.sy - r - 4);
+    }
+
+    ctx.restore();
+  }
+
+  function drawHookCursor(ctx, p, timeMs) {
+    const pulse = 1 + Math.sin(timeMs * 0.006) * 0.16;
+    ctx.save();
+    // 目標針目發光圈
+    ctx.beginPath();
+    ctx.arc(p.sx, p.sy, 13 * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = '#FF7A59';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 可愛小鉤針圖示指向目標針目
+    const hx = p.sx + 18;
+    const hy = p.sy - 20 - Math.sin(timeMs * 0.006) * 3;
+    ctx.translate(hx, hy);
+    ctx.rotate(-0.65);
+
+    // 鉤針木柄
+    ctx.fillStyle = '#D99B66';
+    ctx.strokeStyle = '#6E4726';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-3, -24, 6, 20, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // 金屬針頭與鉤槽
+    ctx.strokeStyle = '#7D8B99';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(0, 10);
+    ctx.arc(-3, 10, 3, 0, Math.PI * 1.15);
+    ctx.stroke();
+    ctx.restore();
+
+    // 小提示文字
+    ctx.save();
+    ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+    ctx.fillStyle = '#D84E32';
+    ctx.textAlign = 'left';
+    ctx.fillText('下一針接這', p.sx + 20, p.sy - 2);
+    ctx.restore();
+  }
+
+  function drawQuestSilhouette(ctx, questId, width, height, cam) {
+    if (!questId || questId === 'sketch_demo' || questId === 'free') return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(122, 92, 62, 0.25)';
+    ctx.fillStyle = 'rgba(174, 198, 255, 0.08)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 6]);
+
+    const center = project3D(0, 0, 0, cam, width, height);
+    if (questId === 'coaster_square') {
+      const w = 210 * cam.zoom;
+      const h = 140 * cam.zoom;
+      ctx.beginPath();
+      ctx.roundRect(center.sx - w / 2, center.sy - h / 2, w, h, 12);
+      ctx.fill();
+      ctx.stroke();
+    } else if (questId === 'magic_circle' || questId === 'amigurumi_bowl') {
+      const rad = 110 * cam.zoom;
+      ctx.beginPath();
+      ctx.ellipse(center.sx, center.sy, rad, rad * Math.max(0.35, Math.abs(Math.cos(cam.pitch))), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function render3D(ctx, width, height, graph, options) {
+    const {
+      cam,
+      tensionMode = false,
+      showLabels = false,
+      highlightTokenId = null,
+      selectedNodeId = null,
+      replayLimit = Infinity,
+      questId = null,
+      nowMs = performance.now(),
+    } = options;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // 淡雅方格紙背景
+    drawPaperGrid(ctx, width, height);
+    drawQuestSilhouette(ctx, questId, width, height, cam);
+
+    const visibleNodes = graph.nodes.filter((n) => n.isAnchor || n.orderIndex < replayLimit);
+    if (visibleNodes.length === 0) {
+      drawEmptyHint(ctx, width, height);
+      return [];
+    }
+
+    const projected = new Map();
+    for (const n of visibleNodes) {
+      projected.set(n.id, project3D(n.x, n.y, n.z, cam, width, height));
+    }
+
+    // 收集繪製元素並按深度排序（Painter's Algorithm）
+    const drawItems = [];
+
+    for (const n of visibleNodes) {
+      if (n.isAnchor) continue;
+      const p = projected.get(n.id);
+      if (!p) continue;
+
+      const isLatest = replayLimit < Infinity && n.orderIndex === replayLimit - 1;
+      const pulse = isLatest ? 1.25 : 1.0;
+
+      const cInfo = tensionMode ? strainToColor(n.strain) : getColorInfo(n.colorId);
+      const isHighlighted =
+        (highlightTokenId && n.tokenId === highlightTokenId) ||
+        (selectedNodeId && n.id === selectedNodeId);
+
+      // 1. 畫垂直針腳（連向父底針）
+      for (const pid of n.parentIds) {
+        const pn = graph.nodeMap.get(pid);
+        const pp = projected.get(pid);
+        if (!pn || !pp) continue;
+        const avgDepth = (p.depth + pp.depth) * 0.5;
+        drawItems.push({
+          depth: avgDepth - 0.5,
+          draw: () => {
+            if (n.def.isSkip) {
+              // 跳針用虛線拱弧表示
+              ctx.save();
+              ctx.strokeStyle = '#A08B74';
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(pp.sx, pp.sy);
+              ctx.lineTo(p.sx, p.sy);
+              ctx.stroke();
+              ctx.restore();
+            } else {
+              const thick = Math.max(3, (n.stitch === 'dc' || n.stitch === 'tr' ? 5.5 : 6.8) * p.scale);
+              drawCapsule(ctx, pp.sx, pp.sy, p.sx, p.sy, thick, cInfo.hex, cInfo.shade, isHighlighted);
+            }
+          },
+        });
+      }
+
+      // 2. 畫同排相鄰毛線（連向前一針）
+      if (n.prevInRowId) {
+        const prevN = graph.nodeMap.get(n.prevInRowId);
+        const prevP = projected.get(n.prevInRowId);
+        if (prevN && prevP) {
+          drawItems.push({
+            depth: (p.depth + prevP.depth) * 0.5 - 0.2,
+            draw: () => {
+              const thick = Math.max(2.6, 5.2 * p.scale);
+              drawCapsule(ctx, prevP.sx, prevP.sy, p.sx, p.sy, thick, cInfo.hex, cInfo.shade, isHighlighted);
+            },
+          });
+        }
+      }
+
+      // 3. 畫針目頂部冠狀環
+      drawItems.push({
+        depth: p.depth + 0.5,
+        node: n,
+        screenPos: p,
+        draw: () => {
+          if (!n.def.isSkip) {
+            drawStitchCrown(ctx, p, n, p.scale, cInfo.hex, cInfo.shade, isHighlighted, showLabels, pulse);
+          }
+        },
+      });
+    }
+
+    drawItems.sort((a, b) => b.depth - a.depth);
+    for (const item of drawItems) {
+      item.draw();
+    }
+
+    // 畫魔術環中心小標記
+    for (const n of visibleNodes) {
+      if (n.isAnchor) {
+        const p = projected.get(n.id);
+        if (p) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, 6 * p.scale, 0, Math.PI * 2);
+          ctx.strokeStyle = '#8C6239';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // 畫「下一針接這裡」鉤針游標
+    if (replayLimit === Infinity && graph.nextTargetNode) {
+      const tp = projected.get(graph.nextTargetNode.id);
+      if (tp) {
+        drawHookCursor(ctx, tp, nowMs);
+      }
+    }
+
+    // 回傳可點擊熱區清單（由近到遠）
+    return visibleNodes
+      .filter((n) => !n.isAnchor && projected.has(n.id))
+      .map((n) => ({
+        node: n,
+        sx: projected.get(n.id).sx,
+        sy: projected.get(n.id).sy,
+        depth: projected.get(n.id).depth,
+        r: Math.max(10, 11 * projected.get(n.id).scale),
+      }))
+      .sort((a, b) => a.depth - b.depth);
+  }
+
+  const CHART_ROW_COLORS = [
+    '#0E6B38', // Row 0: 深森林綠
+    '#27348B', // Row 1: 深靛藍
+    '#EA5E24', // Row 2: 暖橘紅
+    '#6E2C8B', // Row 3: 紫羅蘭
+    '#2E3236', // Row 4: 炭灰黑
+    '#15728A', // Row 5: 湖水藍
+  ];
+
+  /**
+   * 建立標準 2D 鉤針圖解幾何佈局（片鉤整齊正交排列＋立針垂直堆疊＋行號箭頭；圈鉤徑向展開）
+   */
+  function compute2DChartLayout(graph) {
+    const stitchNodes = graph.nodes.filter((n) => !n.isAnchor);
+    if (stitchNodes.length === 0) {
+      return { items: [], rowArrows: [], ringCenters: [], bounds: { minX: -50, maxX: 50, minY: -50, maxY: 50 } };
+    }
+
+    const isRoundProject = graph.rowSummaries.some((r) => r.isRound || r.rowType === 'magic_ring');
+    const items = [];
+    const rowArrows = [];
+    const ringCenters = [];
+
+    if (!isRoundProject) {
+      const CELL_W = 24;
+      const CHAIN_H = 14;
+      const ROW_GAP = 4;
+      const posMap = new Map(); // nodeId -> { x, topY, bottomY }
+
+      let currentBottomY = 0;
+      let prevRowMinX = 0;
+      let prevRowMaxX = 0;
+
+      for (let rIdx = 0; rIdx < graph.rowSummaries.length; rIdx++) {
+        const summary = graph.rowSummaries[rIdx];
+        const rowNodes = stitchNodes.filter((n) => n.rowIndex === rIdx);
+        if (rowNodes.length === 0) continue;
+
+        const color = CHART_ROW_COLORS[rIdx % CHART_ROW_COLORS.length];
+
+        if (summary.rowType === 'foundation') {
+          const topY = currentBottomY - CHAIN_H;
+          const midY = (currentBottomY + topY) * 0.5;
+          const xs = [];
+          rowNodes.forEach((n, idx) => {
+            const x = idx * CELL_W;
+            xs.push(x);
+            posMap.set(n.id, { x, topY, bottomY: currentBottomY });
+            items.push({
+              node: n,
+              kind: 'chain_horiz',
+              x,
+              y: midY,
+              w: CELL_W * 0.88,
+              h: CHAIN_H * 0.62,
+              color,
+            });
+          });
+          prevRowMinX = xs.length ? Math.min(...xs) : 0;
+          prevRowMaxX = xs.length ? Math.max(...xs) : 0;
+          rowArrows.push({
+            rowIdx: rIdx,
+            dir: 1,
+            x: prevRowMinX - CELL_W * 0.85,
+            y: midY,
+          });
+          currentBottomY = topY - ROW_GAP;
+          continue;
+        }
+
+        // 只將「行首連續的空針 / 鎖針」視為起立針垂直堆疊；行中的鎖針留在主針目列內
+        const turnNodes = [];
+        const mainNodes = [];
+        let stillLeadingTurn = true;
+        for (const n of rowNodes) {
+          if (stillLeadingTurn && (n.def.isTurningChain || n.stitch === 'ch')) {
+            turnNodes.push(n);
+          } else {
+            stillLeadingTurn = false;
+            mainNodes.push(n);
+          }
+        }
+
+        const maxH = mainNodes.reduce((m, n) => Math.max(m, n.def.height), 1.0);
+        const rowH = Math.max(26, turnNodes.length * 16, Math.round(maxH * 28));
+        const topY = currentBottomY - rowH;
+        const dir = summary.flatDirection || 1; // +1 向右, -1 向左
+
+        // 計算每個主針目的 X 座標
+        let fallbackIdx = 0;
+        const placedMainXs = [];
+
+        mainNodes.forEach((n) => {
+          let x = null;
+          if (n.parentIds.length > 0) {
+            const parents = n.parentIds.map((pid) => posMap.get(pid)).filter(Boolean);
+            if (parents.length > 0) {
+              x = parents.reduce((s, p) => s + p.x, 0) / parents.length;
+              // 若為加針 V 字分岔，左右錯開一點呈現優雅 V 字
+              if (n.sharePrevParent) {
+                x += dir * 6.5;
+              } else if (n.def.producesTop === 2 && n.def.consumesBase === 1) {
+                x -= dir * 6.5;
+              }
+            }
+          }
+          if (x === null) {
+            // 若沒有對應底針，延續前一針的橫向方向往外排
+            const lastX = placedMainXs.length > 0 ? placedMainXs[placedMainXs.length - 1] : (dir === 1 ? prevRowMinX - CELL_W : prevRowMaxX + CELL_W);
+            x = lastX + dir * CELL_W;
+            fallbackIdx += 1;
+          }
+
+          // 若同底針父節點有各自 X（如減針），保留左右腳底座標
+          let legLeftX = x;
+          let legRightX = x;
+          if (n.parentIds.length === 2) {
+            const p0 = posMap.get(n.parentIds[0]);
+            const p1 = posMap.get(n.parentIds[1]);
+            if (p0 && p1) {
+              legLeftX = p0.x;
+              legRightX = p1.x;
+            }
+          } else if (n.sharePrevParent && n.parentIds[0] && posMap.get(n.parentIds[0])) {
+            legLeftX = posMap.get(n.parentIds[0]).x;
+            legRightX = legLeftX;
+          } else if (n.def.producesTop === 2 && n.def.consumesBase === 1 && n.parentIds[0] && posMap.get(n.parentIds[0])) {
+            legLeftX = posMap.get(n.parentIds[0]).x;
+            legRightX = legLeftX;
+          }
+
+          posMap.set(n.id, { x, topY, bottomY: currentBottomY });
+          placedMainXs.push(x);
+
+          items.push({
+            node: n,
+            kind: n.stitch === 'ch' ? 'chain_horiz' : n.stitch,
+            x,
+            y: (topY + currentBottomY) * 0.5,
+            topY,
+            bottomY: currentBottomY,
+            legLeftX,
+            legRightX,
+            w: CELL_W * 0.72,
+            h: n.stitch === 'ch' ? CHAIN_H * 0.72 : rowH,
+            color,
+          });
+        });
+
+        // 排列本行開頭的起立空針（若剛換行還沒鉤主針，沿用上一行邊界座標）
+        const minMainX = placedMainXs.length > 0 ? Math.min(...placedMainXs) : prevRowMinX;
+        const maxMainX = placedMainXs.length > 0 ? Math.max(...placedMainXs) : prevRowMaxX;
+        const turnX = dir === 1 ? minMainX - CELL_W * 0.85 : maxMainX + CELL_W * 0.85;
+
+        if (turnNodes.length > 0) {
+          const stepH = rowH / turnNodes.length;
+          turnNodes.forEach((tn, idx) => {
+            const cy = currentBottomY - stepH * (idx + 0.5);
+            posMap.set(tn.id, { x: turnX, topY: cy - stepH * 0.45, bottomY: cy + stepH * 0.45 });
+            items.push({
+              node: tn,
+              kind: 'chain_vert',
+              x: turnX,
+              y: cy,
+              w: Math.min(11, stepH * 0.52),
+              h: Math.max(9, stepH * 0.82),
+              color,
+            });
+          });
+        }
+
+        prevRowMinX = minMainX;
+        prevRowMaxX = maxMainX;
+
+        // 方向箭頭放在起針側（不顯示多餘數字）
+        const arrowX =
+          dir === 1
+            ? (turnNodes.length > 0 ? turnX : minMainX) - CELL_W * 0.85
+            : (turnNodes.length > 0 ? turnX : maxMainX) + CELL_W * 0.85;
+
+        rowArrows.push({
+          rowIdx: rIdx,
+          dir,
+          x: arrowX,
+          y: (topY + currentBottomY) * 0.5,
+        });
+
+        currentBottomY = topY - ROW_GAP;
+      }
+    } else {
+      // 圈鉤 / 魔術環：沿徑向朝外擺放標準向量符號
+      for (const n of graph.nodes) {
+        if (n.isAnchor) {
+          ringCenters.push({ x: n.x, y: n.y });
+        }
+      }
+      stitchNodes.forEach((n) => {
+        const color = CHART_ROW_COLORS[n.rowIndex % CHART_ROW_COLORS.length];
+        const parent = n.parentIds.length > 0 ? graph.nodeMap.get(n.parentIds[0]) : null;
+        const dx = parent ? n.x - parent.x : n.x;
+        const dy = parent ? n.y - parent.y : n.y;
+        const angle = Math.atan2(dy, dx) + Math.PI * 0.5;
+        const h = Math.max(18, n.def.height * 22);
+        items.push({
+          node: n,
+          kind: n.stitch === 'ch' || n.stitch === 'turning_ch' ? 'chain_vert' : n.stitch,
+          x: n.x,
+          y: n.y,
+          topY: -h * 0.5,
+          bottomY: h * 0.5,
+          legLeftX: 0,
+          legRightX: 0,
+          w: 16,
+          h,
+          angle,
+          isPolar: true,
+          color,
+        });
+      });
+    }
+
+    // 計算精準邊界並置中
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const it of items) {
+      minX = Math.min(minX, it.x - 16);
+      maxX = Math.max(maxX, it.x + 16);
+      minY = Math.min(minY, (it.topY ?? it.y - 14) - 8);
+      maxY = Math.max(maxY, (it.bottomY ?? it.y + 14) + 8);
+    }
+    for (const ar of rowArrows) {
+      minX = Math.min(minX, ar.x - 28);
+      maxX = Math.max(maxX, ar.x + 28);
+    }
+    if (minX === Infinity) {
+      minX = -50; maxX = 50; minY = -50; maxY = 50;
+    }
+
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    for (const it of items) {
+      it.x -= cx;
+      it.y -= cy;
+      if (it.topY !== undefined) it.topY -= cy;
+      if (it.bottomY !== undefined) it.bottomY -= cy;
+      if (!it.isPolar && it.legLeftX !== undefined) {
+        it.legLeftX -= cx;
+        it.legRightX -= cx;
+      }
+    }
+    for (const ar of rowArrows) {
+      ar.x -= cx;
+      ar.y -= cy;
+    }
+    for (const rc of ringCenters) {
+      rc.x -= cx;
+      rc.y -= cy;
+    }
+
+    return {
+      items,
+      rowArrows,
+      ringCenters,
+      bounds: {
+        minX: minX - cx,
+        maxX: maxX - cx,
+        minY: minY - cy,
+        maxY: maxY - cy,
+        width: maxX - minX,
+        height: maxY - minY,
+      },
+    };
+  }
+
+  /**
+   * 在 Canvas 上繪製標準向量鉤針符號
+   */
+  function drawVectorSymbol(ctx, it, isHighlighted) {
+    ctx.save();
+    if (isHighlighted) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 208, 70, 0.5)';
+      ctx.beginPath();
+      ctx.arc(it.x, it.y, Math.max(13, it.w * 0.85), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = it.color;
+    ctx.fillStyle = it.color;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (it.isPolar) {
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.angle || 0);
+      drawSymbolGeometry(ctx, { ...it, x: 0, y: 0, topY: -it.h * 0.5, bottomY: it.h * 0.5, legLeftX: 0, legRightX: 0 });
+    } else {
+      drawSymbolGeometry(ctx, it);
+    }
+
+    ctx.restore();
+  }
+
+  function drawSymbolGeometry(ctx, it) {
+    const x = it.x;
+    const y = it.y;
+    const topY = it.topY !== undefined ? it.topY : y - it.h * 0.5;
+    const botY = it.bottomY !== undefined ? it.bottomY : y + it.h * 0.5;
+    const halfBar = Math.min(8.5, it.w * 0.44);
+
+    switch (it.kind) {
+      case 'chain_horiz': {
+        ctx.beginPath();
+        ctx.ellipse(x, y, it.w * 0.46, it.h * 0.48, -0.06, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+      }
+      case 'chain_vert': {
+        ctx.beginPath();
+        ctx.ellipse(x, y, it.w * 0.42, it.h * 0.48, 0.14, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+      }
+      case 'sc':
+      case 'sc_inc': {
+        // 標準短針 ×
+        const r = Math.min(8, it.h * 0.34);
+        ctx.beginPath();
+        ctx.moveTo(x - r, y - r);
+        ctx.lineTo(x + r, y + r);
+        ctx.moveTo(x + r, y - r);
+        ctx.lineTo(x - r, y + r);
+        ctx.stroke();
+        break;
+      }
+      case 'sc_dec': {
+        // 短針減針 ʌ + 小橫槓
+        const lx = it.legLeftX ?? x - 7;
+        const rx = it.legRightX ?? x + 7;
+        ctx.beginPath();
+        ctx.moveTo(lx, botY - 2);
+        ctx.lineTo(x, topY + 2);
+        ctx.lineTo(rx, botY - 2);
+        ctx.moveTo(x - 6, topY + 2);
+        ctx.lineTo(x + 6, topY + 2);
+        ctx.stroke();
+        break;
+      }
+      case 'slst': {
+        ctx.beginPath();
+        ctx.ellipse(x, y, 4.5, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'hdc':
+      case 'hdc_inc': {
+        const bx = it.legLeftX !== undefined ? it.legLeftX : x;
+        ctx.beginPath();
+        ctx.moveTo(bx, botY - 1);
+        ctx.lineTo(x, topY + 1);
+        ctx.moveTo(x - halfBar, topY + 1);
+        ctx.lineTo(x + halfBar, topY + 1);
+        ctx.stroke();
+        break;
+      }
+      case 'dc':
+      case 'dc_inc': {
+        const bx = it.legLeftX !== undefined ? it.legLeftX : x;
+        const midX = (bx + x) * 0.5;
+        const midY = (botY + topY) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, botY - 1);
+        ctx.lineTo(x, topY + 1);
+        ctx.moveTo(x - halfBar, topY + 1);
+        ctx.lineTo(x + halfBar, topY + 1);
+        // 單斜線（長針標誌）
+        ctx.moveTo(midX - 5.5, midY - 4.5);
+        ctx.lineTo(midX + 5.5, midY + 4.5);
+        ctx.stroke();
+        break;
+      }
+      case 'dc_dec': {
+        const lx = it.legLeftX ?? x - 8;
+        const rx = it.legRightX ?? x + 8;
+        ctx.beginPath();
+        ctx.moveTo(lx, botY - 1);
+        ctx.lineTo(x, topY + 1);
+        ctx.moveTo(rx, botY - 1);
+        ctx.lineTo(x, topY + 1);
+        ctx.moveTo(x - halfBar, topY + 1);
+        ctx.lineTo(x + halfBar, topY + 1);
+        const midY = (botY + topY) * 0.52;
+        ctx.moveTo((lx + x) * 0.5 - 4, midY - 3.5);
+        ctx.lineTo((lx + x) * 0.5 + 4, midY + 3.5);
+        ctx.moveTo((rx + x) * 0.5 - 4, midY - 3.5);
+        ctx.lineTo((rx + x) * 0.5 + 4, midY + 3.5);
+        ctx.stroke();
+        break;
+      }
+      case 'tr': {
+        const bx = it.legLeftX !== undefined ? it.legLeftX : x;
+        const hSpan = botY - topY;
+        ctx.beginPath();
+        ctx.moveTo(bx, botY - 1);
+        ctx.lineTo(x, topY + 1);
+        ctx.moveTo(x - halfBar, topY + 1);
+        ctx.lineTo(x + halfBar, topY + 1);
+        // 兩條斜線（長長針標誌）
+        ctx.moveTo(x - 5.5, topY + hSpan * 0.38 - 4);
+        ctx.lineTo(x + 5.5, topY + hSpan * 0.38 + 4);
+        ctx.moveTo(x - 5.5, topY + hSpan * 0.62 - 4);
+        ctx.lineTo(x + 5.5, topY + hSpan * 0.62 + 4);
+        ctx.stroke();
+        break;
+      }
+      case 'puff':
+      case 'popcorn': {
+        ctx.beginPath();
+        ctx.ellipse(x, y, 6.5, Math.max(10, (botY - topY) * 0.44), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, topY + 2);
+        ctx.lineTo(x, botY - 2);
+        ctx.stroke();
+        break;
+      }
+      case 'picot': {
+        ctx.beginPath();
+        ctx.arc(x, y - 3, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+      }
+      case 'skip': {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(x, y, 6, Math.PI, 0);
+        ctx.stroke();
+        ctx.restore();
+        break;
+      }
+      default: {
+        ctx.beginPath();
+        ctx.moveTo(x, botY - 1);
+        ctx.lineTo(x, topY + 1);
+        ctx.moveTo(x - halfBar, topY + 1);
+        ctx.lineTo(x + halfBar, topY + 1);
+        ctx.stroke();
+      }
+    }
+  }
+
+  /**
+   * 2D 標準鉤針符號圖解渲染（完全對應專業織圖符號與行號箭頭）
+   */
+  function render2DChart(ctx, width, height, graph, options) {
+    const { cam, highlightTokenId = null, selectedNodeId = null, useRowColors = true } = options;
+    ctx.clearRect(0, 0, width, height);
+    drawPaperGrid(ctx, width, height);
+
+    const layout = compute2DChartLayout(graph);
+    if (layout.items.length === 0) {
+      drawEmptyHint(ctx, width, height);
+      return [];
+    }
+
+    const scale = cam.zoom * 1.15;
+    const cx = width * 0.5 + cam.panX;
+    const cy = height * 0.5 + cam.panY;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // 畫魔術環中心小圓
+    for (const rc of layout.ringCenters) {
+      ctx.save();
+      ctx.strokeStyle = '#8C6239';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rc.x, rc.y, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const hits = [];
+    for (const it of layout.items) {
+      const n = it.node;
+      const isHighlighted =
+        (highlightTokenId && n.tokenId === highlightTokenId) ||
+        (selectedNodeId && n.id === selectedNodeId);
+      const drawItem = useRowColors ? it : { ...it, color: getColorInfo(n.colorId).shade };
+      drawVectorSymbol(ctx, drawItem, isHighlighted);
+      hits.push({
+        node: n,
+        sx: cx + it.x * scale,
+        sy: cy + it.y * scale,
+        r: Math.max(10, 12 * scale),
+      });
+    }
+
+    // 畫起針方向箭頭（僅顯示 → / ←，不加多餘數字）
+    ctx.save();
+    ctx.fillStyle = '#B83932';
+    ctx.strokeStyle = '#B83932';
+    ctx.lineWidth = 2;
+    ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
+    ctx.textBaseline = 'middle';
+    for (const ar of layout.rowArrows) {
+      ctx.textAlign = ar.dir === 1 ? 'right' : 'left';
+      const txt = ar.dir === 1 ? '→' : '←';
+      ctx.fillText(txt, ar.x, ar.y);
+    }
+    ctx.restore();
+
+    ctx.restore();
+    return hits;
+  }
+
+  function exportChartToSvg(graph) {
+    const layout = compute2DChartLayout(graph);
+    if (layout.items.length === 0) return '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"></svg>';
+
+    const b = layout.bounds;
+    const pad = 44;
+    const w = Math.max(260, Math.round(b.width + pad * 2));
+    const h = Math.max(200, Math.round(b.height + pad * 2));
+    const ox = -b.minX + pad;
+    const oy = -b.minY + pad;
+
+    const elems = [];
+
+    for (const it of layout.items) {
+      const x = it.x + ox;
+      const y = it.y + oy;
+      const topY = (it.topY !== undefined ? it.topY : it.y - it.h * 0.5) + oy;
+      const botY = (it.bottomY !== undefined ? it.bottomY : it.y + it.h * 0.5) + oy;
+      const halfBar = Math.min(8.5, it.w * 0.44);
+      const col = it.color;
+      const wrapOpen = it.isPolar ? `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${((it.angle || 0) * 180 / Math.PI).toFixed(1)})">` : '';
+      const wrapClose = it.isPolar ? '</g>' : '';
+      const lx = it.isPolar ? 0 : x;
+      const ly = it.isPolar ? 0 : y;
+      const lTop = it.isPolar ? -it.h * 0.5 : topY;
+      const lBot = it.isPolar ? it.h * 0.5 : botY;
+      const legL = it.isPolar ? 0 : (it.legLeftX !== undefined ? it.legLeftX + ox : lx);
+      const legR = it.isPolar ? 0 : (it.legRightX !== undefined ? it.legRightX + ox : lx);
+
+      let shape = '';
+      if (it.kind === 'chain_horiz') {
+        shape = `<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="${(it.w * 0.46).toFixed(1)}" ry="${(it.h * 0.48).toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2"/>`;
+      } else if (it.kind === 'chain_vert') {
+        shape = `<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="${(it.w * 0.42).toFixed(1)}" ry="${(it.h * 0.48).toFixed(1)}" transform="rotate(8 ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="none" stroke="${col}" stroke-width="2.2"/>`;
+      } else if (it.kind === 'sc' || it.kind === 'sc_inc') {
+        const r = Math.min(8, it.h * 0.34);
+        shape = `<path d="M${(lx - r).toFixed(1)} ${(ly - r).toFixed(1)} L${(lx + r).toFixed(1)} ${(ly + r).toFixed(1)} M${(lx + r).toFixed(1)} ${(ly - r).toFixed(1)} L${(lx - r).toFixed(1)} ${(ly + r).toFixed(1)}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (it.kind === 'hdc' || it.kind === 'hdc_inc') {
+        shape = `<path d="M${legL.toFixed(1)} ${(lBot - 1).toFixed(1)} L${lx.toFixed(1)} ${(lTop + 1).toFixed(1)} M${(lx - halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)} L${(lx + halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (it.kind === 'dc' || it.kind === 'dc_inc') {
+        const midX = (legL + lx) * 0.5;
+        const midY = (lBot + lTop) * 0.5;
+        shape = `<path d="M${legL.toFixed(1)} ${(lBot - 1).toFixed(1)} L${lx.toFixed(1)} ${(lTop + 1).toFixed(1)} M${(lx - halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)} L${(lx + halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)} M${(midX - 5.5).toFixed(1)} ${(midY - 4.5).toFixed(1)} L${(midX + 5.5).toFixed(1)} ${(midY + 4.5).toFixed(1)}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (it.kind === 'tr') {
+        const hSpan = lBot - lTop;
+        shape = `<path d="M${legL.toFixed(1)} ${(lBot - 1).toFixed(1)} L${lx.toFixed(1)} ${(lTop + 1).toFixed(1)} M${(lx - halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)} L${(lx + halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)} M${(lx - 5.5).toFixed(1)} ${(lTop + hSpan * 0.38 - 4).toFixed(1)} L${(lx + 5.5).toFixed(1)} ${(lTop + hSpan * 0.38 + 4).toFixed(1)} M${(lx - 5.5).toFixed(1)} ${(lTop + hSpan * 0.62 - 4).toFixed(1)} L${(lx + 5.5).toFixed(1)} ${(lTop + hSpan * 0.62 + 4).toFixed(1)}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (it.kind === 'sc_dec' || it.kind === 'dc_dec') {
+        shape = `<path d="M${legL.toFixed(1)} ${(lBot - 1).toFixed(1)} L${lx.toFixed(1)} ${(lTop + 1).toFixed(1)} M${legR.toFixed(1)} ${(lBot - 1).toFixed(1)} L${lx.toFixed(1)} ${(lTop + 1).toFixed(1)} M${(lx - halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)} L${(lx + halfBar).toFixed(1)} ${(lTop + 1).toFixed(1)}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (it.kind === 'slst') {
+        shape = `<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="4.5" ry="3.2" fill="${col}"/>`;
+      } else {
+        shape = `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="14" font-weight="bold" text-anchor="middle" dominant-baseline="central" fill="${col}">${it.node.def.symbol}</text>`;
+      }
+
+      elems.push(`${wrapOpen}${shape}${wrapClose}`);
+    }
+
+    for (const ar of layout.rowArrows) {
+      const anchor = ar.dir === 1 ? 'end' : 'start';
+      const txt = ar.dir === 1 ? '→' : '←';
+      elems.push(
+        `<text x="${(ar.x + ox).toFixed(1)}" y="${(ar.y + oy).toFixed(1)}" font-size="16" font-weight="bold" text-anchor="${anchor}" dominant-baseline="central" fill="#B83932">${txt}</text>`
+      );
+    }
+
+    return [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`,
+      `<rect width="100%" height="100%" fill="#FFFDF9"/>`,
+      ...elems,
+      `</svg>`,
+    ].join('\n');
+  }
+
+  function drawPaperGrid(ctx, width, height) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(180, 155, 125, 0.12)';
+    ctx.lineWidth = 1;
+    const step = 28;
+    for (let x = step; x < width; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+    for (let y = step; y < height; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawEmptyHint(ctx, width, height) {
+    ctx.save();
+    ctx.fillStyle = '#A68D74';
+    ctx.font = '16px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('點擊左下角的「鎖針」或「環起」，開始像玩遊戲一樣織出你的作品！', width / 2, height / 2);
+    ctx.restore();
+  }
+
+  global.CrochetStudio = global.CrochetStudio || {};
+  global.CrochetStudio.render3D = render3D;
+  global.CrochetStudio.render2DChart = render2DChart;
+  global.CrochetStudio.exportChartToSvg = exportChartToSvg;
+})(window);
+
+
+// ===== app.js =====
+/**
+ * 鉤織樂園 CrochetBlocks 主應用程式控制器
+ */
+(function (global) {
+  const {
+    STITCHES,
+    STITCH_ORDER,
+    YARN_COLORS,
+    LOOP_TARGETS,
+    QUESTS,
+    nextId,
+    cloneProject,
+    normalizeProject,
+    compileAndSimulate,
+    exportPattern,
+    parseTextToRows,
+    exportChartToSvg,
+    render3D,
+    render2DChart,
+    SoundFX,
+  } = global.CrochetStudio;
+
+  // ====== 全域狀態 ======
+  const state = {
+    project: normalizeProject(QUESTS[0].project),
+    activeQuestId: QUESTS[0].id,
+    activeRowIndex: 2,
+    activeColorId: 'sky',
+    activeTab: 'blocks', // 'blocks' | 'text' | 'convert'
+    convertFormat: 'zh_prose',
+    viewMode: '3d', // '3d' | '2d'
+    tensionMode: false,
+    showLabels: false,
+    autoTurnCh: true,
+    selectedTokenId: null,
+    hoveredTokenId: null,
+    selectedNodeId: null,
+    graph: null,
+    prevPositions: new Map(),
+    hitTargets: [],
+    undoStack: [],
+    redoStack: [],
+    replayLimit: Infinity,
+    replayTimer: null,
+    cam: {
+      yaw: 0.18,
+      pitch: 0.25,
+      zoom: 1.15,
+      panX: 0,
+      panY: 0,
+    },
+  };
+
+  // ====== DOM 參照 ======
+  const els = {
+    tabs: document.querySelectorAll('.mode-tab'),
+    tabBlocks: document.getElementById('tabBlocks'),
+    tabText: document.getElementById('tabText'),
+    tabConvert: document.getElementById('tabConvert'),
+    questSelect: document.getElementById('questSelect'),
+    questBanner: document.getElementById('questBanner'),
+    btnNewBlank: document.getElementById('btnNewBlank'),
+    btnSoundToggle: document.getElementById('btnSoundToggle'),
+    loopBudgetBadge: document.getElementById('loopBudgetBadge'),
+    chkAutoTurnCh: document.getElementById('chkAutoTurnCh'),
+    patternRows: document.getElementById('patternRows'),
+    stitchGrid: document.getElementById('stitchGrid'),
+    yarnSwatches: document.getElementById('yarnSwatches'),
+    btnMagicRing: document.getElementById('btnMagicRing'),
+    btnNewRow: document.getElementById('btnNewRow'),
+    btnJoinSeam: document.getElementById('btnJoinSeam'),
+    notationTextarea: document.getElementById('notationTextarea'),
+    btnApplyText: document.getElementById('btnApplyText'),
+    textParseStatus: document.getElementById('textParseStatus'),
+    quickSymbolBar: document.getElementById('quickSymbolBar'),
+    convertFormatTabs: document.getElementById('convertFormatTabs'),
+    convertedOutput: document.getElementById('convertedOutput'),
+    btnCopyConverted: document.getElementById('btnCopyConverted'),
+    btnDownloadSvg: document.getElementById('btnDownloadSvg'),
+    btnDownloadJson: document.getElementById('btnDownloadJson'),
+    simCanvas: document.getElementById('simCanvas'),
+    workspace: document.getElementById('workspace'),
+    paneResizer: document.getElementById('paneResizer'),
+    btnView3D: document.getElementById('btnView3D'),
+    btnView2D: document.getElementById('btnView2D'),
+    btnTension: document.getElementById('btnTension'),
+    btnLabels: document.getElementById('btnLabels'),
+    btnReplay: document.getElementById('btnReplay'),
+    btnResetCam: document.getElementById('btnResetCam'),
+    btnToggleMaxSim: document.getElementById('btnToggleMaxSim'),
+    statTotal: document.getElementById('statTotal'),
+    statRows: document.getElementById('statRows'),
+    statSize: document.getElementById('statSize'),
+    statYarn: document.getElementById('statYarn'),
+    tensionLegend: document.getElementById('tensionLegend'),
+    warningToast: document.getElementById('warningToast'),
+    btnUndo: document.getElementById('btnUndo'),
+    btnRedo: document.getElementById('btnRedo'),
+    stitchTooltip: document.getElementById('stitchTooltip'),
+    tokenPopover: document.getElementById('tokenPopover'),
+    actionModal: document.getElementById('actionModal'),
+  };
+
+  // ====== 歷史紀錄 (Undo / Redo) ======
+  function pushUndo() {
+    state.undoStack.push({
+      project: cloneProject(state.project),
+      activeRowIndex: state.activeRowIndex,
+    });
+    if (state.undoStack.length > 60) state.undoStack.shift();
+    state.redoStack = [];
+    updateUndoRedoButtons();
+  }
+
+  function undo() {
+    if (state.undoStack.length === 0) return;
+    state.redoStack.push({
+      project: cloneProject(state.project),
+      activeRowIndex: state.activeRowIndex,
+    });
+    const prev = state.undoStack.pop();
+    state.project = prev.project;
+    state.activeRowIndex = Math.min(prev.activeRowIndex, state.project.rows.length - 1);
+    SoundFX.undo();
+    recomputeAndRenderAll(true);
+  }
+
+  function redo() {
+    if (state.redoStack.length === 0) return;
+    state.undoStack.push({
+      project: cloneProject(state.project),
+      activeRowIndex: state.activeRowIndex,
+    });
+    const next = state.redoStack.pop();
+    state.project = next.project;
+    state.activeRowIndex = Math.min(next.activeRowIndex, state.project.rows.length - 1);
+    SoundFX.stitch(1);
+    recomputeAndRenderAll(true);
+  }
+
+  function updateUndoRedoButtons() {
+    els.btnUndo.disabled = state.undoStack.length === 0;
+    els.btnRedo.disabled = state.redoStack.length === 0;
+  }
+
+  // ====== 核心編譯與畫面同步 ======
+  function recomputeAndRenderAll(resetPhysics = false) {
+    // 快取上一幀世界座標，讓物理模擬增量平滑過渡；切換範本/復原時則重置物理位置避免殘留座標污染
+    if (resetPhysics) {
+      state.prevPositions = new Map();
+    } else if (state.graph && state.graph.nodes) {
+      const nextPos = new Map();
+      for (const n of state.graph.nodes) {
+        nextPos.set(n.id, {
+          x: n.wx !== undefined ? n.wx : n.x,
+          y: n.wy !== undefined ? n.wy : n.y,
+          z: n.wz !== undefined ? n.wz : n.z,
+          stitch: n.stitch,
+          isRound: n.isRound,
+        });
+      }
+      state.prevPositions = nextPos;
+    }
+
+    state.graph = compileAndSimulate(state.project, state.prevPositions);
+    renderEditorRows();
+    renderBudgetAndWarnings();
+    renderStatsAndQuest();
+    syncTextAndConvertViews();
+    updateUndoRedoButtons();
+  }
+
+  // ====== 左上：渲染積木行數編輯器 ======
+  function renderEditorRows() {
+    const container = els.patternRows;
+    container.innerHTML = '';
+
+    state.project.rows.forEach((row, rIdx) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = `pattern-row ${rIdx === state.activeRowIndex ? 'active-row' : ''}`;
+      rowEl.addEventListener('click', () => {
+        state.activeRowIndex = rIdx;
+        renderEditorRows();
+        renderBudgetAndWarnings();
+      });
+
+      const numEl = document.createElement('div');
+      numEl.className = 'row-num';
+      numEl.textContent = row.index;
+      rowEl.appendChild(numEl);
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'row-content';
+
+      if (row.rowType === 'magic_ring') {
+        const mrBadge = document.createElement('span');
+        mrBadge.className = 'row-prefix-badge';
+        mrBadge.textContent = '環起';
+        contentEl.appendChild(mrBadge);
+      }
+
+      if (row.tokens.length === 0) {
+        const placeholder = document.createElement('span');
+        placeholder.style.color = '#b29b84';
+        placeholder.style.fontSize = '13.5px';
+        placeholder.textContent =
+          rIdx === state.activeRowIndex ? '← 點擊下方針法按鈕加入這一行' : '（空行）';
+        contentEl.appendChild(placeholder);
+      }
+
+      row.tokens.forEach((tok, tIdx) => {
+        const def = STITCHES[tok.stitch] || STITCHES.sc;
+        const colorInfo = YARN_COLORS.find((c) => c.id === tok.colorId) || YARN_COLORS[2];
+
+        const wrap = document.createElement('span');
+        wrap.className = 'token-chip-wrap';
+
+        const countBtn = document.createElement('button');
+        countBtn.type = 'button';
+        countBtn.className = 'token-count-btn';
+        countBtn.textContent = tok.count;
+        countBtn.title = '點擊修改針數';
+        countBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openTokenPopover(e.currentTarget, rIdx, tIdx);
+        });
+
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `token-stitch-pill ${state.selectedTokenId === tok.id ? 'selected' : ''}`;
+        pill.dataset.tokenId = tok.id;
+
+        const dot = document.createElement('span');
+        dot.className = 'token-color-dot';
+        dot.style.background = colorInfo.hex;
+        pill.appendChild(dot);
+
+        const label = document.createElement('span');
+        label.textContent = def.name;
+        pill.appendChild(label);
+
+        if (tok.loopTarget && tok.loopTarget !== 'both') {
+          const lt = document.createElement('span');
+          lt.className = 'token-loop-tag';
+          lt.textContent = LOOP_TARGETS[tok.loopTarget].short;
+          pill.appendChild(lt);
+        }
+
+        pill.addEventListener('mouseenter', () => {
+          state.hoveredTokenId = tok.id;
+        });
+        pill.addEventListener('mouseleave', () => {
+          if (state.hoveredTokenId === tok.id) state.hoveredTokenId = null;
+        });
+        pill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.selectedTokenId = tok.id;
+          openTokenPopover(e.currentTarget, rIdx, tIdx);
+        });
+
+        wrap.appendChild(countBtn);
+        wrap.appendChild(pill);
+
+        if (tIdx < row.tokens.length - 1 || row.endAction !== 'none') {
+          const comma = document.createElement('span');
+          comma.className = 'comma-sep';
+          comma.textContent = ',';
+          wrap.appendChild(comma);
+        }
+
+        contentEl.appendChild(wrap);
+      });
+
+      if (row.endAction !== 'none') {
+        const endEl = document.createElement('span');
+        endEl.className = 'end-action-tag';
+        endEl.textContent =
+          row.endAction === 'turn'
+            ? 'turn'
+            : row.endAction === 'join'
+            ? 'join (引拔換圈)'
+            : '縫合收尾';
+        endEl.title = '點擊可切換行末動作';
+        endEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pushUndo();
+          row.endAction = row.endAction === 'turn' ? 'join' : row.endAction === 'join' ? 'none' : 'turn';
+          recomputeAndRenderAll();
+        });
+        contentEl.appendChild(endEl);
+      }
+
+      rowEl.appendChild(contentEl);
+
+      // 右側針數徽章與刪除行鈕
+      const metaEl = document.createElement('div');
+      metaEl.className = 'row-meta';
+      const summary = state.graph ? state.graph.rowSummaries[rIdx] : null;
+      if (summary && summary.stitchCount > 0) {
+        const cBadge = document.createElement('span');
+        cBadge.className = 'row-count-pill';
+        cBadge.textContent = `${summary.stitchCount}針`;
+        metaEl.appendChild(cBadge);
+      }
+
+      if (state.project.rows.length > 1) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'row-del-btn';
+        delBtn.textContent = '✕';
+        delBtn.title = '刪除此行';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pushUndo();
+          state.project.rows.splice(rIdx, 1);
+          state.project.rows.forEach((r, idx) => (r.index = idx));
+          state.activeRowIndex = Math.min(state.activeRowIndex, state.project.rows.length - 1);
+          SoundFX.undo();
+          recomputeAndRenderAll();
+        });
+        metaEl.appendChild(delBtn);
+      }
+
+      rowEl.appendChild(metaEl);
+      container.appendChild(rowEl);
+    });
+  }
+
+  // ====== 針法積木點擊彈窗 ======
+  function openTokenPopover(anchorEl, rowIdx, tokIdx) {
+    closePopovers();
+    const row = state.project.rows[rowIdx];
+    const tok = row.tokens[tokIdx];
+    if (!tok) return;
+
+    const pop = els.tokenPopover;
+    const def = STITCHES[tok.stitch] || STITCHES.sc;
+
+    pop.innerHTML = `
+      <div class="popover-title">編輯積木：${def.name} (${def.symbol})</div>
+      <div class="popover-row">
+        <span>針數</span>
+        <div class="stepper-box">
+          <button type="button" id="popMinus">-</button>
+          <input type="number" id="popCountInput" min="1" max="200" value="${tok.count}" />
+          <button type="button" id="popPlus">+</button>
+        </div>
+      </div>
+      <div class="popover-row" style="flex-direction:column; align-items:flex-start;">
+        <span style="font-size:12px; color:#8c7056;">挑針位置</span>
+        <div class="popover-choices" id="popLoopChoices">
+          ${Object.values(LOOP_TARGETS)
+            .map(
+              (lt) =>
+                `<button type="button" data-lt="${lt.id}" class="${
+                  (tok.loopTarget || 'both') === lt.id ? 'active' : ''
+                }">${lt.label}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="popover-row" style="flex-direction:column; align-items:flex-start;">
+        <span style="font-size:12px; color:#8c7056;">此段換色</span>
+        <div class="yarn-swatches" id="popColorSwatches" style="grid-template-columns: repeat(8, 1fr);">
+          ${YARN_COLORS.map(
+            (c) =>
+              `<button type="button" class="swatch-dot ${
+                tok.colorId === c.id ? 'active' : ''
+              }" data-cid="${c.id}" style="background:${c.hex}" title="${c.name}"></button>`
+          ).join('')}
+        </div>
+      </div>
+      <button type="button" class="popover-danger" id="popDeleteTok">刪除此針法積木</button>
+    `;
+
+    const rect = anchorEl.getBoundingClientRect();
+    pop.style.left = `${Math.min(window.innerWidth - 280, rect.left)}px`;
+    pop.style.top = `${Math.min(window.innerHeight - 280, rect.bottom + 6)}px`;
+    pop.classList.remove('hidden');
+
+    const input = pop.querySelector('#popCountInput');
+    const applyCount = (val) => {
+      const n = Math.max(1, Math.min(200, parseInt(val, 10) || 1));
+      if (n === tok.count) return;
+      pushUndo();
+      tok.count = n;
+      delete tok._autoTurnCh;
+      input.value = n;
+      SoundFX.stitch(def.height);
+      recomputeAndRenderAll();
+    };
+
+    pop.querySelector('#popMinus').addEventListener('click', () => applyCount(tok.count - 1));
+    pop.querySelector('#popPlus').addEventListener('click', () => applyCount(tok.count + 1));
+    input.addEventListener('change', (e) => applyCount(e.target.value));
+
+    pop.querySelectorAll('#popLoopChoices button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushUndo();
+        tok.loopTarget = btn.dataset.lt;
+        pop.querySelectorAll('#popLoopChoices button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        recomputeAndRenderAll();
+      });
+    });
+
+    pop.querySelectorAll('#popColorSwatches button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushUndo();
+        tok.colorId = btn.dataset.cid;
+        pop.querySelectorAll('#popColorSwatches button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        recomputeAndRenderAll();
+      });
+    });
+
+    pop.querySelector('#popDeleteTok').addEventListener('click', () => {
+      pushUndo();
+      row.tokens.splice(tokIdx, 1);
+      closePopovers();
+      SoundFX.undo();
+      recomputeAndRenderAll();
+    });
+  }
+
+  function closePopovers() {
+    els.tokenPopover.classList.add('hidden');
+    els.actionModal.classList.add('hidden');
+  }
+
+  // ====== 左下：渲染針法按鈕與毛線色盤 ======
+  function renderPalette() {
+    els.stitchGrid.innerHTML = '';
+    STITCH_ORDER.forEach((id) => {
+      const def = STITCHES[id];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stitch-btn';
+      btn.innerHTML = `
+        <span>${def.name}</span>
+        <span class="stitch-btn-sub">${def.symbol} · ${def.us}</span>
+      `;
+      btn.addEventListener('click', () => addStitchToActiveRow(id));
+      btn.addEventListener('mouseenter', (e) => showTooltip(e.currentTarget, def));
+      btn.addEventListener('mouseleave', hideTooltip);
+      els.stitchGrid.appendChild(btn);
+    });
+
+    els.yarnSwatches.innerHTML = '';
+    YARN_COLORS.forEach((c) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = `swatch-dot ${state.activeColorId === c.id ? 'active' : ''}`;
+      dot.style.background = c.hex;
+      dot.title = `切換目前毛線顏色：${c.name}`;
+      dot.addEventListener('click', () => {
+        state.activeColorId = c.id;
+        renderPalette();
+      });
+      els.yarnSwatches.appendChild(dot);
+    });
+  }
+
+  function showTooltip(el, def) {
+    const tip = els.stitchTooltip;
+    tip.innerHTML = `
+      <strong>${def.name}</strong>（符號：${def.symbol} ｜ 美式：${def.us}）<br/>
+      <span style="color:#ffd89b;">高度：${def.height}× ｜ 耗底針：${def.consumesBase} → 產出：${def.producesTop}</span><br/>
+      ${def.desc}
+    `;
+    const rect = el.getBoundingClientRect();
+    tip.style.left = `${Math.min(window.innerWidth - 255, rect.left)}px`;
+    tip.style.top = `${Math.max(10, rect.top - 92)}px`;
+    tip.classList.remove('hidden');
+  }
+
+  function hideTooltip() {
+    els.stitchTooltip.classList.add('hidden');
+  }
+
+  // ====== 按鈕動作：加針、環起、換行、縫合 ======
+  function addStitchToActiveRow(stitchId) {
+    closePopovers();
+    pushUndo();
+
+    const row = state.project.rows[state.activeRowIndex];
+    if (!row) return;
+
+    // 若本行目前只有系統在換行時自動補的「空針」，根據使用者剛點下的第一針自動調整立針高度
+    if (
+      row.tokens.length === 1 &&
+      row.tokens[0]._autoTurnCh &&
+      stitchId !== 'turning_ch' &&
+      stitchId !== 'ch'
+    ) {
+      const targetTurnCount =
+        stitchId === 'tr' ? 4 :
+        stitchId === 'dc' || stitchId === 'dc_inc' || stitchId === 'dc_dec' || stitchId === 'puff' || stitchId === 'popcorn' ? 3 :
+        stitchId === 'hdc' || stitchId === 'hdc_inc' ? 2 :
+        1;
+      row.tokens[0].count = targetTurnCount;
+      row.tokens[0].colorId = state.activeColorId;
+      delete row.tokens[0]._autoTurnCh;
+    }
+
+    // 若這是第 0 行且目前為空，使用者按非鎖針時，貼心保持在基礎行或提示
+    const lastTok = row.tokens[row.tokens.length - 1];
+    if (
+      lastTok &&
+      lastTok.stitch === stitchId &&
+      lastTok.loopTarget === 'both' &&
+      lastTok.colorId === state.activeColorId
+    ) {
+      lastTok.count += 1;
+      delete lastTok._autoTurnCh;
+      state.selectedTokenId = lastTok.id;
+    } else {
+      const newTok = {
+        id: nextId('tok'),
+        stitch: stitchId,
+        count: 1,
+        loopTarget: 'both',
+        colorId: state.activeColorId,
+      };
+      row.tokens.push(newTok);
+      state.selectedTokenId = newTok.id;
+    }
+
+    const def = STITCHES[stitchId] || STITCHES.sc;
+    SoundFX.stitch(def.height);
+    recomputeAndRenderAll();
+  }
+
+  function openMagicRingModal(anchorEl) {
+    closePopovers();
+    const modal = els.actionModal;
+    modal.innerHTML = `
+      <div class="popover-title">選擇「環起（魔術環）」針數</div>
+      <div class="popover-choices">
+        <button type="button" data-mr="sc:6">6 短針環起（玩偶/圓球）</button>
+        <button type="button" data-mr="sc:8">8 短針環起（平坦圓墊）</button>
+        <button type="button" data-mr="hdc:10">10 中長針環起</button>
+        <button type="button" data-mr="dc:12">12 長針環起（杯墊/花朵）</button>
+      </div>
+    `;
+    const rect = anchorEl.getBoundingClientRect();
+    modal.style.left = `${Math.max(10, rect.left - 140)}px`;
+    modal.style.top = `${Math.max(10, rect.top - 120)}px`;
+    modal.classList.remove('hidden');
+
+    modal.querySelectorAll('button[data-mr]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [stitch, cntStr] = btn.dataset.mr.split(':');
+        const count = parseInt(cntStr, 10);
+        pushUndo();
+        state.project.mode = 'round';
+        state.project.rows = [
+          {
+            id: nextId('row'),
+            index: 0,
+            rowType: 'magic_ring',
+            endAction: 'join',
+            tokens: [
+              {
+                id: nextId('tok'),
+                stitch,
+                count,
+                loopTarget: 'both',
+                colorId: state.activeColorId,
+              },
+            ],
+          },
+          {
+            id: nextId('row'),
+            index: 1,
+            rowType: 'round',
+            endAction: 'none',
+            tokens: [],
+          },
+        ];
+        state.activeRowIndex = 1;
+        closePopovers();
+        SoundFX.turn();
+        recomputeAndRenderAll(true);
+      });
+    });
+  }
+
+  function handleNewRow() {
+    closePopovers();
+    const curRow = state.project.rows[state.activeRowIndex];
+    if (!curRow) return;
+
+    // 防呆：空白行或只有起立空針還沒鉤主針時，不重複換行
+    if (curRow.tokens.length === 0) {
+      showToastMsg('💡 請先在這一行加入針法（例如鎖針或短針），再按「換行」喔！');
+      return;
+    }
+    const hasMainStitch = curRow.tokens.some((t) => !STITCHES[t.stitch]?.isTurningChain);
+    if (!hasMainStitch) {
+      showToastMsg('💡 這一行目前只有起立空針，請先鉤入短針或長針再「換行」喔！');
+      return;
+    }
+
+    pushUndo();
+    const isRoundProject = state.project.mode === 'round' || curRow.rowType === 'magic_ring' || curRow.rowType === 'round';
+    if (curRow.endAction === 'none') {
+      curRow.endAction = isRoundProject ? 'join' : 'turn';
+    }
+
+    const newRowIdx = state.activeRowIndex + 1;
+    const newTokens = [];
+    if (!isRoundProject && state.autoTurnCh) {
+      const lastMain = [...curRow.tokens].reverse().find((t) => !STITCHES[t.stitch]?.isTurningChain);
+      const turnChCount =
+        lastMain?.stitch === 'tr' ? 4 :
+        lastMain?.stitch === 'dc' || lastMain?.stitch === 'dc_inc' || lastMain?.stitch === 'dc_dec' ? 3 :
+        lastMain?.stitch === 'hdc' || lastMain?.stitch === 'hdc_inc' ? 2 : 1;
+      newTokens.push({
+        id: nextId('tok'),
+        stitch: 'turning_ch',
+        count: turnChCount,
+        loopTarget: 'both',
+        colorId: state.activeColorId,
+        _autoTurnCh: true,
+      });
+    }
+
+    // 若下一行原本就是空的預備行，直接沿用並填入立針，避免產生多餘空行
+    const existingNext = state.project.rows[newRowIdx];
+    if (existingNext && existingNext.tokens.length === 0) {
+      existingNext.rowType = isRoundProject ? 'round' : 'flat';
+      existingNext.endAction = 'none';
+      existingNext.tokens = newTokens;
+    } else {
+      const newRow = {
+        id: nextId('row'),
+        index: newRowIdx,
+        rowType: isRoundProject ? 'round' : 'flat',
+        endAction: 'none',
+        tokens: newTokens,
+      };
+      state.project.rows.splice(newRowIdx, 0, newRow);
+    }
+
+    state.project.rows.forEach((r, idx) => (r.index = idx));
+    state.activeRowIndex = newRowIdx;
+
+    SoundFX.turn();
+    recomputeAndRenderAll();
+
+    // 自動捲動讓新行保持在可視範圍
+    const activeRowEl = els.patternRows.querySelector('.pattern-row.active-row');
+    if (activeRowEl) {
+      activeRowEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  function openJoinSeamModal(anchorEl) {
+    closePopovers();
+    const modal = els.actionModal;
+    modal.innerHTML = `
+      <div class="popover-title">縫合與收尾動作</div>
+      <div class="popover-choices">
+        <button type="button" id="actJoinRing">頭尾引拔圍成圈（變成環狀）</button>
+        <button type="button" id="actFastenOff">斷線收尾（完成作品！）</button>
+      </div>
+    `;
+    const rect = anchorEl.getBoundingClientRect();
+    modal.style.left = `${Math.max(10, rect.left - 140)}px`;
+    modal.style.top = `${Math.max(10, rect.top - 90)}px`;
+    modal.classList.remove('hidden');
+
+    modal.querySelector('#actJoinRing').addEventListener('click', () => {
+      pushUndo();
+      const row = state.project.rows[state.activeRowIndex];
+      row.rowType = 'round';
+      row.endAction = 'join';
+      state.project.mode = 'round';
+      closePopovers();
+      SoundFX.turn();
+      recomputeAndRenderAll();
+    });
+
+    modal.querySelector('#actFastenOff').addEventListener('click', () => {
+      pushUndo();
+      const row = state.project.rows[state.activeRowIndex];
+      row.endAction = 'fasten_off';
+      closePopovers();
+      SoundFX.celebrate();
+      recomputeAndRenderAll();
+      showToastMsg('🎉 恭喜完成作品！你可以在「轉換」分頁匯出 2D 圖解或分享給朋友！');
+    });
+  }
+
+  // ====== 預算條與新手防呆提醒 ======
+  function renderBudgetAndWarnings() {
+    const g = state.graph;
+    if (!g) return;
+    const summary = g.rowSummaries[state.activeRowIndex];
+    const row = state.project.rows[state.activeRowIndex];
+    const badge = els.loopBudgetBadge;
+
+    if (!row || !summary) {
+      badge.className = 'budget-badge';
+      badge.textContent = '準備起針';
+    } else if (row.rowType === 'foundation') {
+      badge.className = 'budget-badge ok';
+      badge.textContent = `起針底鍊：目前 ${summary.stitchCount} 針（打好基底後點「換行」）`;
+    } else if (row.rowType === 'magic_ring') {
+      badge.className = 'budget-badge ok';
+      badge.textContent = `魔術環起針：目前 ${summary.stitchCount} 針`;
+    } else if (summary.availableBaseLoops === 0) {
+      badge.className = 'budget-badge warn';
+      badge.textContent = '上一行還沒有可鉤針目喔！';
+    } else if (summary.remainingBaseLoops === 0 && summary.overflowLoops === 0) {
+      badge.className = 'budget-badge ok';
+      badge.textContent = `本行針目：${summary.usedBaseLoops} / ${summary.availableBaseLoops} ✓ 已對齊！可點「換行」`;
+    } else if (summary.overflowLoops > 0) {
+      badge.className = 'budget-badge warn';
+      badge.textContent = `注意：已超出底針 ${summary.overflowLoops} 針（共 ${summary.availableBaseLoops} 針可鉤）`;
+    } else {
+      badge.className = 'budget-badge';
+      badge.textContent = `本行進度：已鉤 ${summary.usedBaseLoops} / ${summary.availableBaseLoops}（還剩 ${summary.remainingBaseLoops} 針可鉤）`;
+    }
+
+    if (g.warnings.length > 0) {
+      els.warningToast.textContent = `💡 小提醒：${g.warnings[0].message}`;
+      els.warningToast.classList.remove('hidden');
+    } else {
+      els.warningToast.classList.add('hidden');
+    }
+  }
+
+  function showToastMsg(msg) {
+    els.warningToast.textContent = msg;
+    els.warningToast.classList.remove('hidden');
+  }
+
+  // ====== 統計數據與關卡檢查 ======
+  function renderStatsAndQuest() {
+    const g = state.graph;
+    if (!g) return;
+    els.statTotal.textContent = g.totalStitches;
+    els.statRows.textContent = state.project.rows.filter((r) => r.tokens.length > 0).length;
+    els.statSize.textContent = `${g.widthCm} × ${g.heightCm} cm`;
+    els.statYarn.textContent = `${g.yarnMeters} m`;
+
+    const quest = QUESTS.find((q) => q.id === state.activeQuestId);
+    if (!quest) {
+      els.questBanner.classList.add('hidden');
+      return;
+    }
+    els.questBanner.classList.remove('hidden');
+    const passed =
+      typeof quest.checkGoal === 'function' &&
+      quest.checkGoal({
+        rowCount: state.project.rows.filter((r) => r.tokens.length > 0).length,
+        totalStitches: g.totalStitches,
+        warnings: g.warnings,
+      });
+
+    if (passed) {
+      els.questBanner.className = 'quest-banner completed';
+      els.questBanner.textContent = `✨ ${quest.level} 過關！已達成「${quest.title}」目標！`;
+    } else {
+      els.questBanner.className = 'quest-banner';
+      els.questBanner.textContent = `${quest.level} 任務：${quest.desc}`;
+    }
+  }
+
+  // ====== 粉色 & 綠色分頁同步 ======
+  function syncTextAndConvertViews() {
+    if (document.activeElement !== els.notationTextarea) {
+      els.notationTextarea.value = exportPattern(state.project, 'zh_block');
+    }
+    els.convertedOutput.textContent = exportPattern(state.project, state.convertFormat) || '（目前尚無針法內容）';
+  }
+
+  function applyTextEditorChanges() {
+    const { rows, errors } = parseTextToRows(els.notationTextarea.value, state.activeColorId);
+    if (errors.length > 0) {
+      els.textParseStatus.className = 'parse-status error';
+      els.textParseStatus.textContent = `⚠ ${errors[0]}`;
+    } else {
+      els.textParseStatus.className = 'parse-status';
+      els.textParseStatus.textContent = '✓ 解析成功，已即時更新積木與模擬畫面！';
+    }
+    pushUndo();
+    state.project.rows = rows;
+    state.project.mode = rows[0]?.rowType === 'magic_ring' ? 'round' : 'flat';
+    state.activeRowIndex = Math.max(0, rows.length - 1);
+    recomputeAndRenderAll(true);
+  }
+
+  // ====== Canvas 主動畫迴圈與互動 ======
+  function setupCanvas() {
+    const canvas = els.simCanvas;
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => resize());
+      ro.observe(canvas.parentElement);
+    }
+
+    let dragging = false;
+    let movedDist = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      movedDist = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      movedDist += Math.hypot(dx, dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      if (state.viewMode === '3d') {
+        state.cam.yaw += dx * 0.008;
+        state.cam.pitch = Math.max(-1.45, Math.min(1.45, state.cam.pitch + dy * 0.008));
+      } else {
+        state.cam.panX += dx;
+        state.cam.panY += dy;
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      canvas.releasePointerCapture(e.pointerId);
+
+      // 若幾乎沒拖曳，視為點擊針目（雙向連動定位左側積木）
+      if (movedDist < 5 && state.hitTargets.length > 0) {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        for (const h of state.hitTargets) {
+          if (Math.hypot(mx - h.sx, my - h.sy) <= h.r + 4) {
+            state.selectedNodeId = h.node.id;
+            state.selectedTokenId = h.node.tokenId;
+            state.activeRowIndex = h.node.rowIndex;
+            renderEditorRows();
+            renderBudgetAndWarnings();
+            SoundFX.stitch(1.1);
+            break;
+          }
+        }
+      }
+    });
+
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        state.cam.zoom = Math.max(0.4, Math.min(2.8, state.cam.zoom * factor));
+      },
+      { passive: false }
+    );
+
+    function frame(nowMs) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (state.graph && rect.width > 0 && rect.height > 0) {
+        const opts = {
+          cam: state.cam,
+          tensionMode: state.tensionMode,
+          showLabels: state.showLabels,
+          highlightTokenId: state.hoveredTokenId || state.selectedTokenId,
+          selectedNodeId: state.selectedNodeId,
+          replayLimit: state.replayLimit,
+          questId: state.activeQuestId,
+          nowMs,
+        };
+        if (state.viewMode === '3d') {
+          state.hitTargets = render3D(ctx, rect.width, rect.height, state.graph, opts);
+        } else {
+          state.hitTargets = render2DChart(ctx, rect.width, rect.height, state.graph, opts);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ====== 事件綁定 ======
+  function bindEvents() {
+    // 頂部三色分頁
+    els.tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        state.activeTab = target;
+        els.tabs.forEach((t) => {
+          t.classList.toggle('active', t === tab);
+          t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        });
+        els.tabBlocks.classList.toggle('active', target === 'blocks');
+        els.tabText.classList.toggle('active', target === 'text');
+        els.tabConvert.classList.toggle('active', target === 'convert');
+        syncTextAndConvertViews();
+      });
+    });
+
+    // 關卡/範本切換
+    els.questSelect.addEventListener('change', (e) => {
+      const q = QUESTS.find((item) => item.id === e.target.value);
+      if (!q) return;
+      pushUndo();
+      state.activeQuestId = q.id;
+      state.project = normalizeProject(q.project);
+      state.activeColorId = state.project.yarnColor || 'sky';
+      state.activeRowIndex = Math.max(0, state.project.rows.length - 1);
+      state.selectedTokenId = null;
+      renderPalette();
+      recomputeAndRenderAll(true);
+    });
+
+    // 空白新織片
+    els.btnNewBlank.addEventListener('click', () => {
+      pushUndo();
+      state.activeQuestId = 'free';
+      state.project = normalizeProject({
+        title: '新作品',
+        mode: 'flat',
+        yarnColor: state.activeColorId,
+        rows: [{ rowType: 'foundation', endAction: 'none', tokens: [] }],
+      });
+      state.activeRowIndex = 0;
+      state.selectedTokenId = null;
+      recomputeAndRenderAll(true);
+    });
+
+    // 音效開關
+    els.btnSoundToggle.addEventListener('click', () => {
+      const next = !SoundFX.isEnabled();
+      SoundFX.setEnabled(next);
+      els.btnSoundToggle.textContent = next ? '🔊 音效開' : '🔇 靜音';
+    });
+
+    els.chkAutoTurnCh.addEventListener('change', (e) => {
+      state.autoTurnCh = e.target.checked;
+    });
+
+    // 結構控制按鈕
+    els.btnMagicRing.addEventListener('click', (e) => openMagicRingModal(e.currentTarget));
+    els.btnNewRow.addEventListener('click', handleNewRow);
+    els.btnJoinSeam.addEventListener('click', (e) => openJoinSeamModal(e.currentTarget));
+
+    // 粉色文字模式按鈕
+    els.btnApplyText.addEventListener('click', applyTextEditorChanges);
+    els.quickSymbolBar.querySelectorAll('button[data-insert]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ta = els.notationTextarea;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const val = btn.dataset.insert;
+        ta.value = ta.value.slice(0, start) + val + ta.value.slice(end);
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = start + val.length;
+      });
+    });
+
+    // 綠色轉換分頁
+    els.convertFormatTabs.querySelectorAll('.fmt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.convertFormat = btn.dataset.fmt;
+        els.convertFormatTabs.querySelectorAll('.fmt-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncTextAndConvertViews();
+      });
+    });
+
+    els.btnCopyConverted.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(els.convertedOutput.textContent);
+        els.btnCopyConverted.textContent = '✓ 已複製！';
+        setTimeout(() => (els.btnCopyConverted.textContent = '📋 複製目前格式'), 1500);
+      } catch {
+        alert('請手動選取下方文字複製。');
+      }
+    });
+
+    els.btnDownloadSvg.addEventListener('click', () => {
+      if (!state.graph) return;
+      const svg = exportChartToSvg(state.graph);
+      downloadFile('crochet-chart.svg', svg, 'image/svg+xml');
+    });
+
+    els.btnDownloadJson.addEventListener('click', () => {
+      downloadFile('crochet-project.json', JSON.stringify(state.project, null, 2), 'application/json');
+    });
+
+    // 模擬區 HUD 控制
+    els.btnView3D.addEventListener('click', () => {
+      state.viewMode = '3d';
+      els.btnView3D.classList.add('active');
+      els.btnView2D.classList.remove('active');
+    });
+
+    els.btnView2D.addEventListener('click', () => {
+      state.viewMode = '2d';
+      els.btnView2D.classList.add('active');
+      els.btnView3D.classList.remove('active');
+    });
+
+    els.btnTension.addEventListener('click', () => {
+      state.tensionMode = !state.tensionMode;
+      els.btnTension.classList.toggle('active', state.tensionMode);
+      els.tensionLegend.classList.toggle('hidden', !state.tensionMode);
+    });
+
+    els.btnLabels.addEventListener('click', () => {
+      state.showLabels = !state.showLabels;
+      els.btnLabels.classList.toggle('active', state.showLabels);
+    });
+
+    els.btnResetCam.addEventListener('click', () => {
+      state.cam = { yaw: 0.18, pitch: 0.25, zoom: 1.15, panX: 0, panY: 0 };
+    });
+
+    // 放大 / 還原模擬視窗
+    els.btnToggleMaxSim.addEventListener('click', () => {
+      const isMax = els.workspace.classList.toggle('sim-maximized');
+      els.btnToggleMaxSim.classList.toggle('active', isMax);
+      els.btnToggleMaxSim.textContent = isMax ? '🗗 還原雙欄' : '⛶ 放大';
+    });
+
+    // 拖曳分隔線自行調整模擬視窗大小（桌面左右拖曳 / 手機上下拖曳）
+    setupPaneResizer();
+
+    els.btnReplay.addEventListener('click', () => {
+      if (!state.graph || state.graph.nodes.length === 0) return;
+      if (state.replayTimer) {
+        clearInterval(state.replayTimer);
+        state.replayTimer = null;
+        state.replayLimit = Infinity;
+        els.btnReplay.textContent = '▶ 重播';
+        return;
+      }
+      state.replayLimit = 1;
+      els.btnReplay.textContent = '⏹ 停止';
+      state.replayTimer = setInterval(() => {
+        state.replayLimit += 1;
+        SoundFX.stitch(1);
+        if (state.replayLimit > state.graph.nodes.length) {
+          clearInterval(state.replayTimer);
+          state.replayTimer = null;
+          state.replayLimit = Infinity;
+          els.btnReplay.textContent = '▶ 重播';
+        }
+      }, 220);
+    });
+
+    // 底部雙箭頭 Undo / Redo + 快捷鍵
+    els.btnUndo.addEventListener('click', undo);
+    els.btnRedo.addEventListener('click', redo);
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (document.activeElement === els.notationTextarea) return;
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        if (document.activeElement === els.notationTextarea) return;
+        e.preventDefault();
+        redo();
+      }
+    });
+
+    // 點擊空白處關閉彈窗
+    document.addEventListener('click', (e) => {
+      if (
+        !els.tokenPopover.contains(e.target) &&
+        !els.actionModal.contains(e.target) &&
+        !e.target.closest('#btnMagicRing') &&
+        !e.target.closest('#btnJoinSeam')
+      ) {
+        closePopovers();
+      }
+    });
+  }
+
+  function setupPaneResizer() {
+    const resizer = els.paneResizer;
+    const ws = els.workspace;
+    if (!resizer || !ws) return;
+
+    // 恢復使用者上次調整的視窗比例
+    try {
+      const savedLeft = localStorage.getItem('crochet_left_pane_pct');
+      if (savedLeft) ws.style.setProperty('--left-pane-width', savedLeft);
+      const savedSimH = localStorage.getItem('crochet_sim_mobile_pct');
+      if (savedSimH) ws.style.setProperty('--sim-mobile-height', savedSimH);
+    } catch {}
+
+    let resizing = false;
+
+    resizer.addEventListener('pointerdown', (e) => {
+      resizing = true;
+      resizer.classList.add('dragging');
+      resizer.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+
+    resizer.addEventListener('pointermove', (e) => {
+      if (!resizing) return;
+      const rect = ws.getBoundingClientRect();
+      if (window.innerWidth <= 960) {
+        const pct = Math.max(22, Math.min(78, ((e.clientY - rect.top) / rect.height) * 100));
+        const val = `${pct.toFixed(1)}%`;
+        ws.style.setProperty('--sim-mobile-height', val);
+        try { localStorage.setItem('crochet_sim_mobile_pct', val); } catch {}
+      } else {
+        const pct = Math.max(24, Math.min(74, ((e.clientX - rect.left) / rect.width) * 100));
+        const val = `${pct.toFixed(1)}%`;
+        ws.style.setProperty('--left-pane-width', val);
+        try { localStorage.setItem('crochet_left_pane_pct', val); } catch {}
+      }
+    });
+
+    const stopResize = (e) => {
+      if (!resizing) return;
+      resizing = false;
+      resizer.classList.remove('dragging');
+      try { resizer.releasePointerCapture(e.pointerId); } catch {}
+    };
+
+    resizer.addEventListener('pointerup', stopResize);
+    resizer.addEventListener('pointercancel', stopResize);
+
+    // 雙擊分隔線一鍵重設回預設比例
+    resizer.addEventListener('dblclick', () => {
+      ws.style.setProperty('--left-pane-width', '47%');
+      ws.style.setProperty('--sim-mobile-height', '48%');
+      try {
+        localStorage.removeItem('crochet_left_pane_pct');
+        localStorage.removeItem('crochet_sim_mobile_pct');
+      } catch {}
+    });
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // ====== 啟動 ======
+  function init() {
+    renderPalette();
+    bindEvents();
+    setupCanvas();
+    recomputeAndRenderAll();
+  }
+
+  init();
+})(window);
+
+  </script>
+</body>
+</html>
